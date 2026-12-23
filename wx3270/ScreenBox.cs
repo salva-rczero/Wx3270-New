@@ -101,6 +101,26 @@ namespace Wx3270
         private int logicalColumns = 0;
 
         /// <summary>
+        /// The number of rows the display font was chosen for.
+        /// </summary>
+        private int fitRows = 0;
+
+        /// <summary>
+        /// The number of columns the display font was chosen for.
+        /// </summary>
+        private int fitColumns = 0;
+
+        /// <summary>
+        /// The font that defines the size of the window, which has room for the maximum number of rows and columns.
+        /// </summary>
+        private Font windowFont;
+
+        /// <summary>
+        /// The location of the upper left corner of the logical screen, in pixels.
+        /// </summary>
+        private Point origin;
+
+        /// <summary>
         /// True if blinking text should be displayed (we are on the 'display' cycle).
         /// </summary>
         private bool blinkOn = true;
@@ -219,9 +239,14 @@ namespace Wx3270
         public bool ResizeReady => this.lastColumns != 0 && this.lastRows != 0;
 
         /// <summary>
-        /// Gets the size of a character cell.
+        /// Gets the size of a displayed character cell.
         /// </summary>
         public Size CellSize { get; private set; }
+
+        /// <summary>
+        /// Gets the size of the character cell that defines the size of the window.
+        /// </summary>
+        public Size WindowCellSize { get; private set; }
 
         /// <summary>
         /// Gets the minimum client size.
@@ -259,6 +284,13 @@ namespace Wx3270
             if (image != null)
             {
                 this.NextImage = image;
+                if (image.LogicalRows != this.fitRows || image.LogicalColumns != this.fitColumns)
+                {
+                    // The logical screen size changed. Adapt the displayed font to it.
+                    this.fitRows = image.LogicalRows;
+                    this.fitColumns = image.LogicalColumns;
+                    this.FitLogicalScreen();
+                }
             }
 
             if (this.pictureBox != null)
@@ -315,17 +347,27 @@ namespace Wx3270
             if (oldImage.MaxColumns != newImage.MaxColumns || oldImage.MaxRows != newImage.MaxRows)
             {
                 Trace.Line(Trace.Type.Draw, "DrawArea: size changed");
-                return new Rectangle(0, 0, newImage.MaxColumns * this.CellSize.Width, newImage.MaxRows * this.CellSize.Height);
+                return new Rectangle(Point.Empty, this.pictureBox.Size);
+            }
+
+            // If the logical screen size changed, or a crosshair that extends into the unused area moved, redraw completely.
+            if (oldImage.LogicalColumns != newImage.LogicalColumns ||
+                oldImage.LogicalRows != newImage.LogicalRows ||
+                (HasUnusedArea(newImage) && CrosshairChanged(oldImage, newImage)))
+            {
+                Trace.Line(Trace.Type.Draw, "DrawArea: logical size or crosshair changed");
+                return new Rectangle(Point.Empty, this.pictureBox.Size);
             }
 
             // Annotate a copy of the new image with blink, cursor and crosshair state.
             var newImageCopy = this.Annotate(newImage);
+            var newOrigin = this.ComputeOrigin(newImage);
 
             // Compute.
             Rectangle? r = null;
-            for (int row = 0; row < newImageCopy.MaxRows; row++)
+            for (int row = 0; row < newImageCopy.LogicalRows; row++)
             {
-                for (var column = newImageCopy.MaxColumns - 1; column >= 0; column--)
+                for (var column = newImageCopy.LogicalColumns - 1; column >= 0; column--)
                 {
                     if (newImageCopy.Image[row, column].Equals(oldImage.Image[row, column]))
                     {
@@ -336,7 +378,7 @@ namespace Wx3270
                     var cell = newImageCopy.Image[row, column];
                     var gr = cell.GraphicRendition;
                     var wide = gr.HasFlag(GraphicRendition.Wide) && cell.Text != '\0';
-                    var renderedColumn = newImageCopy.Flipped ? newImageCopy.MaxColumns - 1 - column : column;
+                    var renderedColumn = newImageCopy.Flipped ? newImageCopy.LogicalColumns - 1 - column : column;
                     if (newImageCopy.Flipped && wide)
                     {
                         renderedColumn--;
@@ -344,8 +386,8 @@ namespace Wx3270
 
                     // Compute the rectangle.
                     var rectangle = new Rectangle(
-                        renderedColumn * this.CellSize.Width,
-                        row * this.CellSize.Height,
+                        newOrigin.X + (renderedColumn * this.CellSize.Width),
+                        newOrigin.Y + (row * this.CellSize.Height),
                         wide ? (this.CellSize.Width * 2) : this.CellSize.Width,
                         this.CellSize.Height);
 
@@ -376,7 +418,7 @@ namespace Wx3270
             ScreenImage image,
             Colors colors)
         {
-            var all = (e.ClipRectangle.Width == image.MaxColumns * this.CellSize.Width && e.ClipRectangle.Height == image.MaxRows * this.CellSize.Height) ?
+            var all = (e.ClipRectangle.Size == this.pictureBox.Size) ?
                 "all" : "partial";
             Trace.Line(Trace.Type.Draw, $"ScreenDraw({this.Type}): {e.ClipRectangle} {all} #{image.Sequence}");
 
@@ -394,13 +436,21 @@ namespace Wx3270
             // Remember the cursor state and logical dimensions.
             this.logicalRows = image.LogicalRows;
             this.logicalColumns = image.LogicalColumns;
+            this.origin = this.ComputeOrigin(image);
 
             // Remember flipped state.
             this.flipped = image.Flipped;
 
             // Clear it.
             var clearBg = ColorBackground(image, colors);
-            e.Graphics.Clear(clearBg);
+            if (HasUnusedArea(image))
+            {
+                this.ClearWithUnusedArea(e.Graphics, image, colors, clearBg);
+            }
+            else
+            {
+                e.Graphics.Clear(clearBg);
+            }
 
             // No blinkers at the moment.
             this.anyBlinkers = false;
@@ -430,8 +480,8 @@ namespace Wx3270
             {
                 // Set the IME composition window location.
                 this.ime.SetIMEWindowLocation(
-                    flippedCursorColumn0 * this.CellSize.Width,
-                    (cursorRow0 + 1) * this.CellSize.Height);
+                    this.origin.X + (flippedCursorColumn0 * this.CellSize.Width),
+                    this.origin.Y + ((cursorRow0 + 1) * this.CellSize.Height));
             }
 
             var clipped = 0;
@@ -440,11 +490,11 @@ namespace Wx3270
             var pending = new Pending(this, e.Graphics, clearBg, this.oddChars);
 
             // Write the image.
-            for (int row = 0; row < image.MaxRows; row++)
+            for (int row = 0; row < image.LogicalRows; row++)
             {
-                for (var column = image.MaxColumns - 1; column >= 0; column--)
+                for (var column = image.LogicalColumns - 1; column >= 0; column--)
                 {
-                    var renderedColumn = image.Flipped ? image.MaxColumns - 1 - column : column;
+                    var renderedColumn = image.Flipped ? image.LogicalColumns - 1 - column : column;
                     var cell = image.Image[row, column];
                     var gr = cell.GraphicRendition;
 
@@ -522,8 +572,8 @@ namespace Wx3270
 
                     // Compute the rectangle.
                     var rectangle = new Rectangle(
-                        renderedColumn * this.CellSize.Width,
-                        row * this.CellSize.Height,
+                        this.origin.X + (renderedColumn * this.CellSize.Width),
+                        this.origin.Y + (row * this.CellSize.Height),
                         wide ? (this.CellSize.Width * 2) : this.CellSize.Width,
                         this.CellSize.Height);
 
@@ -575,8 +625,8 @@ namespace Wx3270
                     {
                         int height = this.CrosshairHeight;
                         var crosshairHorizontalRectangle = new Rectangle(
-                            renderedColumn * this.CellSize.Width,
-                            (row * this.CellSize.Height) + (this.CellSize.Height - height),
+                            rectangle.X,
+                            rectangle.Y + (this.CellSize.Height - height),
                             wide ? (this.CellSize.Width * 2) : this.CellSize.Width,
                             height);
 
@@ -587,8 +637,8 @@ namespace Wx3270
                     {
                         int width = this.CrosshairWidth;
                         var crosshairVerticalRectangle = new Rectangle(
-                            renderedColumn * this.CellSize.Width,
-                            row * this.CellSize.Height,
+                            rectangle.X,
+                            rectangle.Y,
                             width,
                             this.CellSize.Height);
                         e.Graphics.FillRectangle(this.BrushFromColor(colors.CrosshairColor), crosshairVerticalRectangle);
@@ -598,8 +648,8 @@ namespace Wx3270
                     if (drawingUnderscoreCursor)
                     {
                         var underscoreRectangle = new Rectangle(
-                            renderedColumn * this.CellSize.Width,
-                            (row * this.CellSize.Height) + (this.CellSize.Height - underscoreCursorHeight),
+                            rectangle.X,
+                            rectangle.Y + (this.CellSize.Height - underscoreCursorHeight),
                             wide ? (this.CellSize.Width * 2) : this.CellSize.Width,
                             underscoreCursorHeight);
                         e.Graphics.FillRectangle(this.BrushFromColor(foregroundColor), underscoreRectangle);
@@ -712,8 +762,7 @@ namespace Wx3270
             Colors colors)
         {
             // Clear the image.
-            var clearBg = ColorBackground(image, colors);
-            e.Graphics.Clear(clearBg);
+            e.Graphics.Clear(UnusedAreaColor(ColorBackground(image, colors)));
 
             // If the cursor is off, we are not in crosshair mode, or the screen array is not floating, there is nothing to do.
             if (!image.CursorEnabled ||
@@ -726,13 +775,14 @@ namespace Wx3270
 
             // Figure out the cursor location.
             (var cursorRow0, _, var cursorColumn0) = ComputeCursor(image);
+            var imageOrigin = this.ComputeOrigin(image);
 
             // Draw the vertical.
             if (this.pictureBox.Height < this.crosshairBox.Height)
             {
                 int width = this.CrosshairWidth;
                 var crosshairVerticalRectangle = new Rectangle(
-                    this.pictureBox.Location.X + (cursorColumn0 * this.CellSize.Width),
+                    this.pictureBox.Location.X + imageOrigin.X + (cursorColumn0 * this.CellSize.Width),
                     0,
                     width,
                     this.crosshairBox.Height);
@@ -745,7 +795,7 @@ namespace Wx3270
                 int height = this.CrosshairHeight;
                 var crosshairHorizontalRectangle = new Rectangle(
                     0,
-                    this.pictureBox.Location.Y + (cursorRow0 * this.CellSize.Height) + (this.CellSize.Height - height),
+                    this.pictureBox.Location.Y + imageOrigin.Y + (cursorRow0 * this.CellSize.Height) + (this.CellSize.Height - height),
                     this.crosshairBox.Width,
                     height);
 
@@ -831,12 +881,12 @@ namespace Wx3270
         public (int, int) CellCoordinates1(Point mouseLocation, bool translateFlip = true)
         {
             // Figure out where the mouse is in terms of character cells.
-            var y = mouseLocation.Y;
+            var y = mouseLocation.Y - this.origin.Y;
             y = Math.Max(y, 0);
             y = Math.Min(y, (this.CellSize.Height * this.logicalRows) - 1);
             var row = y / this.CellSize.Height;
 
-            var x = mouseLocation.X;
+            var x = mouseLocation.X - this.origin.X;
             x = Math.Max(x, 0);
             x = Math.Min(x, (this.CellSize.Width * this.logicalColumns) - 1);
             var column = x / this.CellSize.Width;
@@ -860,15 +910,15 @@ namespace Wx3270
         /// <inheritdoc />
         public double HorizontalFraction(Point location)
         {
-            var (row0, column0) = this.CellCoordinates0(location, translateFlip: false);
-            return this.WithinCell(location, row0, column0) ? (double)(location.X - (this.CellSize.Width * column0)) / this.CellSize.Width : 0.0;
+            var (_, column0) = this.CellCoordinates0(location, translateFlip: false);
+            return CellFraction(location.X - this.origin.X - (this.CellSize.Width * column0), this.CellSize.Width);
         }
 
         /// <inheritdoc />
         public double VerticalFraction(Point location)
         {
-            var (row0, column0) = this.CellCoordinates0(location, translateFlip: false);
-            return this.WithinCell(location, row0, column0) ? (double)(location.Y - (this.CellSize.Height * row0)) / this.CellSize.Height : 0.0;
+            var (row0, _) = this.CellCoordinates0(location, translateFlip: false);
+            return CellFraction(location.Y - this.origin.Y - (this.CellSize.Height * row0), this.CellSize.Height);
         }
 
         /// <inheritdoc />
@@ -887,12 +937,12 @@ namespace Wx3270
         {
             Trace.Line(Trace.Type.Window);
             Trace.Line(Trace.Type.Window, "RecomputeFont: targetSize {0} resizeType {1}", targetSize, resizeType);
-            Trace.Line(Trace.Type.Window, " current font height: {0} {1}s", this.ScreenFont.Size, this.ScreenFont.Unit);
+            Trace.Line(Trace.Type.Window, " current font height: {0} {1}s", this.windowFont.Size, this.windowFont.Unit);
 
             // Compute the current size.
             Size currentTextSize = new Size(
-                this.CellSize.Width * this.lastColumns,
-                this.CellSize.Height * (this.lastRows + 1));
+                this.WindowCellSize.Width * this.lastColumns,
+                this.WindowCellSize.Height * (this.lastRows + 1));
 
             // Compute the area they are leaving for text.
             Trace.Line(Trace.Type.Window, " overhead {0}", this.overhead);
@@ -909,35 +959,7 @@ namespace Wx3270
 
             Trace.Line(Trace.Type.Window, " targetTextSize {0} maxCell {1}", targetTextSize, maxCell);
 
-            // Specifying the height of a font in pixels does not actually specify the size of a character cell. It is the
-            // size of a character embedded in a larger cell. So I need to compute the right size.
-            var pixelHeight = maxCell.Height;
-            Font font;
-            Size size;
-            using (Graphics g = this.pictureBox.CreateGraphics())
-            {
-                font = new Font(this.ScreenFont.FontFamily, pixelHeight, this.ScreenFont.Style, GraphicsUnit.Pixel);
-                size = ComputeCellSize(g, font);
-                Trace.Line(
-                    Trace.Type.Window,
-                    " initial  pixelHeight {0} => size {1}, total size {2}",
-                    pixelHeight,
-                    size,
-                    new Size(size.Width * this.lastColumns, size.Height * (this.lastRows + 1)) + this.overhead);
-                while ((size.Height > maxCell.Height || size.Width > maxCell.Width) && pixelHeight > 1)
-                {
-                    pixelHeight--;
-                    font = new Font(this.ScreenFont.FontFamily, pixelHeight, this.ScreenFont.Style, GraphicsUnit.Pixel);
-                    size = ComputeCellSize(g, font);
-                    Trace.Line(
-                        Trace.Type.Window,
-                        " iterated pixelHeight {0} => size {1}, total size {2}",
-                        pixelHeight,
-                        size,
-                        new Size(size.Width * this.lastColumns, size.Height * (this.lastRows + 1)) + this.overhead);
-                }
-            }
-
+            var font = this.LargestFont(maxCell, out Size size);
             var newTextSize = new Size(size.Width * this.lastColumns, size.Height * (this.lastRows + 1));
             Trace.Line(Trace.Type.Window, " newTextSize: {0}, new total size {1}", newTextSize, newTextSize + this.overhead);
 
@@ -1040,19 +1062,110 @@ namespace Wx3270
         }
 
         /// <summary>
-        /// Check for a location being within the boundaries of a character cell.
+        /// Compute the color of the area that is not used by the logical screen.
         /// </summary>
-        /// <param name="p">Location to test.</param>
-        /// <param name="row0">0-origin cell row.</param>
-        /// <param name="column0">0-origin cell column.</param>
-        /// <returns>True if within the cell.</returns>
-        private bool WithinCell(Point p, int row0, int column0)
+        /// <param name="background">Screen background color.</param>
+        /// <returns>A color slightly different from the background.</returns>
+        private static Color UnusedAreaColor(Color background)
         {
-            var within = p.X >= this.CellSize.Width * column0 &&
-                   p.X < this.CellSize.Width * (column0 + 1) &&
-                   p.Y >= this.CellSize.Height * row0 &&
-                   p.Y < this.CellSize.Height * (row0 + 1);
-            return within;
+            // Move 1/8 of the way towards white for dark backgrounds, or towards black for light ones.
+            var target = background.GetBrightness() < 0.5F ? 255 : 0;
+            int Blend(int component) => component + ((target - component) / 8);
+            return Color.FromArgb(Blend(background.R), Blend(background.G), Blend(background.B));
+        }
+
+        /// <summary>
+        /// Test an image for having a logical screen that is smaller than the maximum size.
+        /// </summary>
+        /// <param name="image">Image to inspect.</param>
+        /// <returns>True if there is an unused area.</returns>
+        private static bool HasUnusedArea(ScreenImage image)
+        {
+            return image.LogicalRows < image.MaxRows || image.LogicalColumns < image.MaxColumns;
+        }
+
+        /// <summary>
+        /// Test for the crosshair being displayed.
+        /// </summary>
+        /// <param name="image">Image to inspect.</param>
+        /// <returns>True if the crosshair is displayed.</returns>
+        private static bool CrosshairDisplayed(ScreenImage image)
+        {
+            return image.CursorEnabled && image.Settings.TryGetValue(B3270.Setting.Crosshair, out bool crosshair) && crosshair;
+        }
+
+        /// <summary>
+        /// Test for the crosshair being different between two images.
+        /// </summary>
+        /// <param name="oldImage">Previous screen image.</param>
+        /// <param name="newImage">New screen image.</param>
+        /// <returns>True if the crosshair changed.</returns>
+        private static bool CrosshairChanged(ScreenImage oldImage, ScreenImage newImage)
+        {
+            var displayed = CrosshairDisplayed(newImage);
+            return displayed != CrosshairDisplayed(oldImage) ||
+                (displayed && (oldImage.CursorRow1 != newImage.CursorRow1 || oldImage.CursorColumn1 != newImage.CursorColumn1));
+        }
+
+        /// <summary>
+        /// Compute the fraction of a cell that an offset represents.
+        /// </summary>
+        /// <param name="offset">Offset in pixels from the edge of the cell.</param>
+        /// <param name="cellSize">Cell size in pixels.</param>
+        /// <returns>Fraction, 0.0 to 1.0. Locations outside of the cell return the nearest edge.</returns>
+        private static double CellFraction(int offset, int cellSize)
+        {
+            return Math.Max(0.0, Math.Min(1.0, (double)offset / cellSize));
+        }
+
+        /// <summary>
+        /// Compute the location of the upper left corner of the logical screen, which is centered within the picture box.
+        /// </summary>
+        /// <param name="image">Image to inspect.</param>
+        /// <returns>Location in pixels.</returns>
+        private Point ComputeOrigin(ScreenImage image)
+        {
+            return new Point(
+                Math.Max(0, (this.pictureBox.Width - (image.LogicalColumns * this.CellSize.Width)) / 2),
+                Math.Max(0, (this.pictureBox.Height - (image.LogicalRows * this.CellSize.Height)) / 2));
+        }
+
+        /// <summary>
+        /// Clear the screen when the logical screen does not use all of it.
+        /// </summary>
+        /// <param name="graphics">Graphics context.</param>
+        /// <param name="image">Screen image.</param>
+        /// <param name="colors">Color map.</param>
+        /// <param name="background">Background color for the logical screen.</param>
+        private void ClearWithUnusedArea(Graphics graphics, ScreenImage image, Colors colors, Color background)
+        {
+            graphics.Clear(UnusedAreaColor(background));
+
+            if (CrosshairDisplayed(image))
+            {
+                // Extend the crosshair into the unused area. The part inside the logical screen is overwritten below.
+                (var cursorRow0, _, var cursorColumn0) = ComputeCursor(image);
+                var brush = this.BrushFromColor(colors.CrosshairColor);
+                graphics.FillRectangle(
+                    brush,
+                    this.origin.X + (cursorColumn0 * this.CellSize.Width),
+                    0,
+                    this.CrosshairWidth,
+                    this.pictureBox.Height);
+                graphics.FillRectangle(
+                    brush,
+                    0,
+                    this.origin.Y + ((cursorRow0 + 1) * this.CellSize.Height) - this.CrosshairHeight,
+                    this.pictureBox.Width,
+                    this.CrosshairHeight);
+            }
+
+            graphics.FillRectangle(
+                this.BrushFromColor(background),
+                this.origin.X,
+                this.origin.Y,
+                image.LogicalColumns * this.CellSize.Width,
+                image.LogicalRows * this.CellSize.Height);
         }
 
         /// <summary>
@@ -1112,7 +1225,7 @@ namespace Wx3270
         /// <param name="minimumParentSize">Minimum parent size.</param>
         private void ProcessNewFont(Font font, int rows, int columns, Size? minimumParentSize)
         {
-            if (this.ScreenFont != font)
+            if (this.windowFont != font)
             {
                 Trace.Line(
                     Trace.Type.Window,
@@ -1124,24 +1237,10 @@ namespace Wx3270
                     minimumParentSize);
 
                 // Save the font.
-                this.ScreenFont = font;
-
-                // Create the underline font.
-                if (this.UnderlineFont != null)
-                {
-                    this.UnderlineFont.Dispose();
-                }
-
-                this.UnderlineFont = new Font(this.ScreenFont, this.ScreenFont.Style | FontStyle.Underline);
-
-                // Set up the cell measurements.
-                Trace.Line(Trace.Type.Window, " Old cell size: {0}", this.CellSize);
-                using (Graphics g = this.pictureBox.CreateGraphics())
-                {
-                    this.CellSize = this.MeasureText(g, "X");
-                    Trace.Line(Trace.Type.Window, " New cell size: {0}", this.CellSize);
-                    this.oddChars.Reset(this.CellSize);
-                }
+                this.windowFont = font;
+                this.SetDisplayFont(font);
+                Trace.Line(Trace.Type.Window, " Cell size: {0} -> {1}", this.WindowCellSize, this.CellSize);
+                this.WindowCellSize = this.CellSize;
             }
 
             // Resize the screen.
@@ -1195,15 +1294,13 @@ namespace Wx3270
                 return;
             }
 
-            var newSize = new Size(columns * this.CellSize.Width, rows * this.CellSize.Height);
-            Trace.Line(Trace.Type.Window, " pictureBox.Size {0} -> {1}", this.pictureBox.Size, newSize);
-            this.pictureBox.Size = newSize; // might be a no-op
+            var newSize = new Size(columns * this.WindowCellSize.Width, rows * this.WindowCellSize.Height);
 
             // Make sure the parent is within the minimum size.
             Size? adjustedMinimumParentSize = null;
             if (minimumParentSize.HasValue)
             {
-                adjustedMinimumParentSize = new Size(minimumParentSize.Value.Width, minimumParentSize.Value.Height - this.CellSize.Height);
+                adjustedMinimumParentSize = new Size(minimumParentSize.Value.Width, minimumParentSize.Value.Height - this.WindowCellSize.Height);
             }
 
             var parentSize = this.MinimumSize(newSize, adjustedMinimumParentSize);
@@ -1213,34 +1310,115 @@ namespace Wx3270
             {
                 this.crosshairBox.Location = new Point(0, 0);
                 this.crosshairBox.Size = parentSize;
-                if (parentSize != newSize)
-                {
-                    // Float the picture box in its parent.
-                    this.pictureBox.Location = new Point((parentSize.Width - newSize.Width) / 2, (parentSize.Height - newSize.Height) / 2);
-                }
-                else
-                {
-                    // Align the picture box with its parent.
-                    this.pictureBox.Location = new Point(0, 0);
-                }
-
-                Trace.Line(
-                    Trace.Type.Window,
-                    " pictureBox Location {0} size {1} cellSize {2} parentSize {3} newSize {4}",
-                    this.pictureBox.Location,
-                    this.pictureBox.Size,
-                    this.CellSize,
-                    this.pictureBox.Parent.Size,
-                    newSize);
             }
+
+            // Arrange the picture box within its parent.
+            this.lastRows = rows;
+            this.lastColumns = columns;
+            this.FitLogicalScreen();
 
             Trace.Line(Trace.Type.Window, " newSize {0}", newSize);
 
             // Rearrange the main window.
-            this.SizeChanged(this.CellSize.Height);
+            this.SizeChanged(this.WindowCellSize.Height);
+        }
 
-            this.lastRows = rows;
-            this.lastColumns = columns;
+        /// <summary>
+        /// Find the largest font that fits in a character cell.
+        /// </summary>
+        /// <param name="maxCell">Maximum cell size.</param>
+        /// <param name="size">Returned actual cell size.</param>
+        /// <returns>New font.</returns>
+        private Font LargestFont(Size maxCell, out Size size)
+        {
+            // Specifying the height of a font in pixels does not actually specify the size of a character cell. It is the
+            // size of a character embedded in a larger cell. So I need to compute the right size.
+            var pixelHeight = maxCell.Height;
+            using (Graphics g = this.pictureBox.CreateGraphics())
+            {
+                while (true)
+                {
+                    var font = new Font(this.windowFont.FontFamily, pixelHeight, this.windowFont.Style, GraphicsUnit.Pixel);
+                    size = ComputeCellSize(g, font);
+                    Trace.Line(Trace.Type.Window, " pixelHeight {0} => size {1}", pixelHeight, size);
+                    if ((size.Height <= maxCell.Height && size.Width <= maxCell.Width) || pixelHeight <= 1)
+                    {
+                        return font;
+                    }
+
+                    font.Dispose();
+                    pixelHeight--;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Set the font used to display the screen.
+        /// </summary>
+        /// <param name="font">New font.</param>
+        private void SetDisplayFont(Font font)
+        {
+            if (this.ScreenFont == font)
+            {
+                return;
+            }
+
+            this.ScreenFont = font;
+
+            // Create the underline font.
+            if (this.UnderlineFont != null)
+            {
+                this.UnderlineFont.Dispose();
+            }
+
+            this.UnderlineFont = new Font(this.ScreenFont, this.ScreenFont.Style | FontStyle.Underline);
+
+            // Set up the cell measurements.
+            using (Graphics g = this.pictureBox.CreateGraphics())
+            {
+                this.CellSize = this.MeasureText(g, "X");
+                this.oddChars.Reset(this.CellSize);
+            }
+        }
+
+        /// <summary>
+        /// Arrange the picture box, and choose the displayed font so the logical screen fills the window.
+        /// The size of the window does not change.
+        /// </summary>
+        private void FitLogicalScreen()
+        {
+            if (this.windowFont == null || !this.ResizeReady)
+            {
+                return;
+            }
+
+            var area = this.pictureBox.Parent.Size;
+            if (this.crosshairBox != null
+                && this.fitRows > 0
+                && this.fitColumns > 0
+                && (this.fitRows < this.lastRows || this.fitColumns < this.lastColumns))
+            {
+                // Use the whole area for the smaller screen.
+                var maxCell = new Size(Math.Max(1, area.Width / this.fitColumns), Math.Max(1, area.Height / this.fitRows));
+                this.SetDisplayFont(this.LargestFont(maxCell, out _));
+                this.pictureBox.Bounds = new Rectangle(Point.Empty, area);
+            }
+            else
+            {
+                // Use the window font, and float the picture box in its parent.
+                this.SetDisplayFont(this.windowFont);
+                var size = new Size(this.lastColumns * this.CellSize.Width, this.lastRows * this.CellSize.Height);
+                var location = this.crosshairBox != null ? new Point((area.Width - size.Width) / 2, (area.Height - size.Height) / 2) : this.pictureBox.Location;
+                this.pictureBox.Bounds = new Rectangle(location, size);
+            }
+
+            Trace.Line(
+                Trace.Type.Window,
+                "FitLogicalScreen: rows {0} columns {1} cellSize {2} pictureBox {3}",
+                this.fitRows,
+                this.fitColumns,
+                this.CellSize,
+                this.pictureBox.Bounds);
         }
 
         /// <summary>
