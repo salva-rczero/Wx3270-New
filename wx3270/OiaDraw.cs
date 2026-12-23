@@ -594,7 +594,7 @@ namespace Wx3270
         {
             var text = string.Empty;
             var tip = string.Empty;
-            if (image.GetSelectionSize(out int rows, out int columns, out int cells))
+            if (this.ProfileManager.Current.ShowSelectionSize && image.GetSelectionSize(out int rows, out int columns, out int cells))
             {
                 if (image.SelectState == SelectState.LastNvt && rows > 1)
                 {

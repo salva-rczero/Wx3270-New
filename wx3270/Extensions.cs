@@ -15,7 +15,17 @@ namespace Wx3270
     public static class Extensions
     {
         /// <summary>
-        /// Disable the Desktop Window Manager transitions (animations) for a form.
+        /// The live forms that hide without a transition.
+        /// </summary>
+        private static readonly HashSet<Form> TransitionForms = new HashSet<Form>();
+
+        /// <summary>
+        /// True if transitions are disabled.
+        /// </summary>
+        private static bool transitionsDisabled = true;
+
+        /// <summary>
+        /// Disable the Desktop Window Manager transitions (animations) for a form, unless the user wants them.
         /// </summary>
         /// <param name="form">Form to modify.</param>
         /// <remarks>
@@ -27,7 +37,22 @@ namespace Wx3270
         {
             // The handle can be re-created during the lifetime of the form, so set the attribute each time that happens.
             form.HandleCreated += (sender, e) => SetTransitionsDisabled(form);
+            form.Disposed += (sender, e) => TransitionForms.Remove(form);
+            TransitionForms.Add(form);
             if (form.IsHandleCreated)
+            {
+                SetTransitionsDisabled(form);
+            }
+        }
+
+        /// <summary>
+        /// Change whether transitions are disabled, for all of the forms that called <see cref="DisableTransitions"/>.
+        /// </summary>
+        /// <param name="disabled">True to disable transitions.</param>
+        public static void ChangeTransitions(bool disabled)
+        {
+            transitionsDisabled = disabled;
+            foreach (var form in TransitionForms.Where(f => f.IsHandleCreated))
             {
                 SetTransitionsDisabled(form);
             }
@@ -82,13 +107,13 @@ namespace Wx3270
         }
 
         /// <summary>
-        /// Set the Desktop Window Manager attribute that disables transitions.
+        /// Set the Desktop Window Manager attribute that controls transitions.
         /// </summary>
         /// <param name="form">Form to modify.</param>
         private static void SetTransitionsDisabled(Form form)
         {
             // Failure is harmless, so the result is ignored.
-            var disabled = 1;
+            var disabled = transitionsDisabled ? 1 : 0;
             _ = NativeMethods.DwmSetWindowAttribute(form.Handle, NativeMethods.DWMWA_TRANSITIONS_FORCEDISABLED, ref disabled, sizeof(int));
         }
     }

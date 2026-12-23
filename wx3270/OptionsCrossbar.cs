@@ -111,10 +111,13 @@ namespace Wx3270
         [Merge(ImportType.OtherSettingsReplace)]
         public static bool Merge(Profile toProfile, Profile fromProfile, ImportType importType)
         {
-            if (toProfile.ColorMode == fromProfile.ColorMode &&
+            if (toProfile.CenterScreen == fromProfile.CenterScreen &&
+                toProfile.ColorMode == fromProfile.ColorMode &&
                 toProfile.CrosshairCursor == fromProfile.CrosshairCursor &&
                 toProfile.CursorBlink == fromProfile.CursorBlink &&
                 toProfile.CursorType == fromProfile.CursorType &&
+                toProfile.DisableAnimations == fromProfile.DisableAnimations &&
+                toProfile.FitScreen == fromProfile.FitScreen &&
                 toProfile.HostCodePage == fromProfile.HostCodePage &&
                 toProfile.MenuBar == fromProfile.MenuBar &&
                 toProfile.Model == fromProfile.Model &&
@@ -130,6 +133,8 @@ namespace Wx3270
                 toProfile.PrinterOptions == fromProfile.PrinterOptions &&
                 toProfile.Retry == fromProfile.Retry &&
                 toProfile.ScrollBar == fromProfile.ScrollBar &&
+                toProfile.ShadeUnusedArea == fromProfile.ShadeUnusedArea &&
+                toProfile.ShowSelectionSize == fromProfile.ShowSelectionSize &&
                 toProfile.ShowTiming == fromProfile.ShowTiming &&
                 toProfile.TerminalNameOverride == fromProfile.TerminalNameOverride &&
                 toProfile.Typeahead == fromProfile.Typeahead &&
@@ -138,10 +143,13 @@ namespace Wx3270
                 return false;
             }
 
+            toProfile.CenterScreen = fromProfile.CenterScreen;
             toProfile.ColorMode = fromProfile.ColorMode;
             toProfile.CrosshairCursor = fromProfile.CrosshairCursor;
             toProfile.CursorBlink = fromProfile.CursorBlink;
             toProfile.CursorType = fromProfile.CursorType;
+            toProfile.DisableAnimations = fromProfile.DisableAnimations;
+            toProfile.FitScreen = fromProfile.FitScreen;
             toProfile.HostCodePage = fromProfile.HostCodePage;
             toProfile.MenuBar = fromProfile.MenuBar;
             toProfile.Model = fromProfile.Model;
@@ -157,6 +165,8 @@ namespace Wx3270
             toProfile.PrinterOptions = fromProfile.PrinterOptions;
             toProfile.Retry = fromProfile.Retry;
             toProfile.ScrollBar = fromProfile.ScrollBar;
+            toProfile.ShadeUnusedArea = fromProfile.ShadeUnusedArea;
+            toProfile.ShowSelectionSize = fromProfile.ShowSelectionSize;
             toProfile.ShowTiming = fromProfile.ShowTiming;
             toProfile.TerminalNameOverride = fromProfile.TerminalNameOverride;
             toProfile.Typeahead = fromProfile.Typeahead;

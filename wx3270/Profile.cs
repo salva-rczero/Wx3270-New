@@ -487,6 +487,36 @@ namespace Wx3270
         public bool MenuBar { get; set; } = true;
 
         /// <summary>
+        /// Gets or sets a value indicating whether to display the size of the selected area in the OIA.
+        /// </summary>
+        [JsonProperty]
+        public bool ShowSelectionSize { get; set; } = true;
+
+        /// <summary>
+        /// Gets or sets a value indicating whether to display the area outside of the current 3270 screen in a different color.
+        /// </summary>
+        [JsonProperty]
+        public bool ShadeUnusedArea { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether to center the current 3270 screen in the window.
+        /// </summary>
+        [JsonProperty]
+        public bool CenterScreen { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether to adapt the font so the current 3270 screen fills the window.
+        /// </summary>
+        [JsonProperty]
+        public bool FitScreen { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether to hide dialogs without an animation.
+        /// </summary>
+        [JsonProperty]
+        public bool DisableAnimations { get; set; } = true;
+
+        /// <summary>
         /// Should-serialize method for the <see cref="Oversize"/> field.
         /// </summary>
         /// <returns>True if it should be serialized.</returns>

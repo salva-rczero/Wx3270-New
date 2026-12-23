@@ -280,6 +280,14 @@
             this.fontPreviewStatusLineLabel = new System.Windows.Forms.Label();
             this.fontPreviewScreenPictureBox = new System.Windows.Forms.PictureBox();
             this.sizeIgnoredLabel = new System.Windows.Forms.Label();
+            this.displayTab = new System.Windows.Forms.TabPage();
+            this.displayOptionsGroupBox = new System.Windows.Forms.GroupBox();
+            this.displayFlowLayoutPanel = new System.Windows.Forms.FlowLayoutPanel();
+            this.showSelectionSizeCheckBox = new System.Windows.Forms.CheckBox();
+            this.shadeUnusedAreaCheckBox = new System.Windows.Forms.CheckBox();
+            this.centerScreenCheckBox = new System.Windows.Forms.CheckBox();
+            this.fitScreenCheckBox = new System.Windows.Forms.CheckBox();
+            this.disableAnimationsCheckBox = new System.Windows.Forms.CheckBox();
             this.soundsTab = new System.Windows.Forms.TabPage();
             this.soundsGroupBox = new System.Windows.Forms.GroupBox();
             this.soundLayoutPanel = new System.Windows.Forms.TableLayoutPanel();
@@ -425,6 +433,9 @@
             this.fontPreviewTableLayoutPanel.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.fontPreviewSeparatorPictureBox)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.fontPreviewScreenPictureBox)).BeginInit();
+            this.displayTab.SuspendLayout();
+            this.displayOptionsGroupBox.SuspendLayout();
+            this.displayFlowLayoutPanel.SuspendLayout();
             this.soundsTab.SuspendLayout();
             this.soundsGroupBox.SuspendLayout();
             this.soundLayoutPanel.SuspendLayout();
@@ -454,6 +465,7 @@
             this.settingsTabs.Controls.Add(this.colors3279Tab);
             this.settingsTabs.Controls.Add(this.colors3278Tab);
             this.settingsTabs.Controls.Add(this.fontTab);
+            this.settingsTabs.Controls.Add(this.displayTab);
             this.settingsTabs.Controls.Add(this.soundsTab);
             this.settingsTabs.Controls.Add(this.serversTab);
             this.settingsTabs.Controls.Add(this.proxyTab);
@@ -4009,6 +4021,114 @@
             this.sizeIgnoredLabel.TabIndex = 4;
             this.sizeIgnoredLabel.Text = "Note: Font size is ignored when the window is maximized or docked";
             // 
+            // displayTab
+            // 
+            this.displayTab.Controls.Add(this.displayOptionsGroupBox);
+            this.displayTab.Location = new System.Drawing.Point(4, 25);
+            this.displayTab.Margin = new System.Windows.Forms.Padding(4);
+            this.displayTab.Name = "displayTab";
+            this.displayTab.Size = new System.Drawing.Size(903, 771);
+            this.displayTab.TabIndex = 10;
+            this.displayTab.Text = "Display";
+            this.displayTab.UseVisualStyleBackColor = true;
+            // 
+            // displayOptionsGroupBox
+            // 
+            this.displayOptionsGroupBox.Controls.Add(this.displayFlowLayoutPanel);
+            this.displayOptionsGroupBox.Location = new System.Drawing.Point(35, 26);
+            this.displayOptionsGroupBox.Margin = new System.Windows.Forms.Padding(4);
+            this.displayOptionsGroupBox.Name = "displayOptionsGroupBox";
+            this.displayOptionsGroupBox.Padding = new System.Windows.Forms.Padding(4);
+            this.displayOptionsGroupBox.Size = new System.Drawing.Size(439, 180);
+            this.displayOptionsGroupBox.TabIndex = 0;
+            this.displayOptionsGroupBox.TabStop = false;
+            this.displayOptionsGroupBox.Text = "Display";
+            // 
+            // displayFlowLayoutPanel
+            // 
+            this.displayFlowLayoutPanel.Controls.Add(this.showSelectionSizeCheckBox);
+            this.displayFlowLayoutPanel.Controls.Add(this.shadeUnusedAreaCheckBox);
+            this.displayFlowLayoutPanel.Controls.Add(this.centerScreenCheckBox);
+            this.displayFlowLayoutPanel.Controls.Add(this.fitScreenCheckBox);
+            this.displayFlowLayoutPanel.Controls.Add(this.disableAnimationsCheckBox);
+            this.displayFlowLayoutPanel.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
+            this.displayFlowLayoutPanel.Location = new System.Drawing.Point(12, 23);
+            this.displayFlowLayoutPanel.Margin = new System.Windows.Forms.Padding(4);
+            this.displayFlowLayoutPanel.Name = "displayFlowLayoutPanel";
+            this.displayFlowLayoutPanel.Size = new System.Drawing.Size(419, 145);
+            this.displayFlowLayoutPanel.TabIndex = 0;
+            this.displayFlowLayoutPanel.WrapContents = false;
+            // 
+            // showSelectionSizeCheckBox
+            // 
+            this.showSelectionSizeCheckBox.AutoSize = true;
+            this.showSelectionSizeCheckBox.Location = new System.Drawing.Point(4, 4);
+            this.showSelectionSizeCheckBox.Margin = new System.Windows.Forms.Padding(4);
+            this.showSelectionSizeCheckBox.Name = "showSelectionSizeCheckBox";
+            this.showSelectionSizeCheckBox.Size = new System.Drawing.Size(200, 20);
+            this.showSelectionSizeCheckBox.TabIndex = 0;
+            this.showSelectionSizeCheckBox.Tag = "ShowSelectionSize";
+            this.showSelectionSizeCheckBox.Text = "Show selection size";
+            this.toolTip1.SetToolTip(this.showSelectionSizeCheckBox, "Display the size of the selected area in the OIA");
+            this.showSelectionSizeCheckBox.UseVisualStyleBackColor = true;
+            this.showSelectionSizeCheckBox.CheckedChanged += new System.EventHandler(this.DisplayCheckBoxChanged);
+            // 
+            // shadeUnusedAreaCheckBox
+            // 
+            this.shadeUnusedAreaCheckBox.AutoSize = true;
+            this.shadeUnusedAreaCheckBox.Location = new System.Drawing.Point(4, 32);
+            this.shadeUnusedAreaCheckBox.Margin = new System.Windows.Forms.Padding(4);
+            this.shadeUnusedAreaCheckBox.Name = "shadeUnusedAreaCheckBox";
+            this.shadeUnusedAreaCheckBox.Size = new System.Drawing.Size(200, 20);
+            this.shadeUnusedAreaCheckBox.TabIndex = 1;
+            this.shadeUnusedAreaCheckBox.Tag = "ShadeUnusedArea";
+            this.shadeUnusedAreaCheckBox.Text = "Shade unused screen area";
+            this.toolTip1.SetToolTip(this.shadeUnusedAreaCheckBox, "Display the area outside of the current 3270 screen in a slightly different color");
+            this.shadeUnusedAreaCheckBox.UseVisualStyleBackColor = true;
+            this.shadeUnusedAreaCheckBox.CheckedChanged += new System.EventHandler(this.DisplayCheckBoxChanged);
+            // 
+            // centerScreenCheckBox
+            // 
+            this.centerScreenCheckBox.AutoSize = true;
+            this.centerScreenCheckBox.Location = new System.Drawing.Point(4, 60);
+            this.centerScreenCheckBox.Margin = new System.Windows.Forms.Padding(4);
+            this.centerScreenCheckBox.Name = "centerScreenCheckBox";
+            this.centerScreenCheckBox.Size = new System.Drawing.Size(200, 20);
+            this.centerScreenCheckBox.TabIndex = 2;
+            this.centerScreenCheckBox.Tag = "CenterScreen";
+            this.centerScreenCheckBox.Text = "Center the screen";
+            this.toolTip1.SetToolTip(this.centerScreenCheckBox, "Center the current 3270 screen in the window");
+            this.centerScreenCheckBox.UseVisualStyleBackColor = true;
+            this.centerScreenCheckBox.CheckedChanged += new System.EventHandler(this.DisplayCheckBoxChanged);
+            // 
+            // fitScreenCheckBox
+            // 
+            this.fitScreenCheckBox.AutoSize = true;
+            this.fitScreenCheckBox.Location = new System.Drawing.Point(4, 88);
+            this.fitScreenCheckBox.Margin = new System.Windows.Forms.Padding(4);
+            this.fitScreenCheckBox.Name = "fitScreenCheckBox";
+            this.fitScreenCheckBox.Size = new System.Drawing.Size(200, 20);
+            this.fitScreenCheckBox.TabIndex = 3;
+            this.fitScreenCheckBox.Tag = "FitScreen";
+            this.fitScreenCheckBox.Text = "Fit the screen to the window";
+            this.toolTip1.SetToolTip(this.fitScreenCheckBox, "Adapt the size of the text so the current 3270 screen fills the window");
+            this.fitScreenCheckBox.UseVisualStyleBackColor = true;
+            this.fitScreenCheckBox.CheckedChanged += new System.EventHandler(this.DisplayCheckBoxChanged);
+            // 
+            // disableAnimationsCheckBox
+            // 
+            this.disableAnimationsCheckBox.AutoSize = true;
+            this.disableAnimationsCheckBox.Location = new System.Drawing.Point(4, 116);
+            this.disableAnimationsCheckBox.Margin = new System.Windows.Forms.Padding(4);
+            this.disableAnimationsCheckBox.Name = "disableAnimationsCheckBox";
+            this.disableAnimationsCheckBox.Size = new System.Drawing.Size(200, 20);
+            this.disableAnimationsCheckBox.TabIndex = 4;
+            this.disableAnimationsCheckBox.Tag = "DisableAnimations";
+            this.disableAnimationsCheckBox.Text = "Disable dialog animations";
+            this.toolTip1.SetToolTip(this.disableAnimationsCheckBox, "Hide dialogs without an animation, which keeps closed dialogs out of the Windows 11 taskbar preview");
+            this.disableAnimationsCheckBox.UseVisualStyleBackColor = true;
+            this.disableAnimationsCheckBox.CheckedChanged += new System.EventHandler(this.DisplayCheckBoxChanged);
+            // 
             // soundsTab
             // 
             this.soundsTab.Controls.Add(this.soundsGroupBox);
@@ -4904,6 +5024,10 @@
             this.fontPreviewTableLayoutPanel.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.fontPreviewSeparatorPictureBox)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.fontPreviewScreenPictureBox)).EndInit();
+            this.displayTab.ResumeLayout(false);
+            this.displayOptionsGroupBox.ResumeLayout(false);
+            this.displayFlowLayoutPanel.ResumeLayout(false);
+            this.displayFlowLayoutPanel.PerformLayout();
             this.soundsTab.ResumeLayout(false);
             this.soundsGroupBox.ResumeLayout(false);
             this.soundsGroupBox.PerformLayout();
@@ -4947,6 +5071,14 @@
         private System.Windows.Forms.TabPage keyboardTab;
         private System.Windows.Forms.TabPage colors3279Tab;
         private System.Windows.Forms.TabPage soundsTab;
+        private System.Windows.Forms.TabPage displayTab;
+        private System.Windows.Forms.GroupBox displayOptionsGroupBox;
+        private System.Windows.Forms.FlowLayoutPanel displayFlowLayoutPanel;
+        private System.Windows.Forms.CheckBox showSelectionSizeCheckBox;
+        private System.Windows.Forms.CheckBox shadeUnusedAreaCheckBox;
+        private System.Windows.Forms.CheckBox centerScreenCheckBox;
+        private System.Windows.Forms.CheckBox fitScreenCheckBox;
+        private System.Windows.Forms.CheckBox disableAnimationsCheckBox;
         private Wx3270.NoSelectButton playAudibleBell;
         private Wx3270.NoSelectButton playKeyboardClick;
         private System.Windows.Forms.CheckBox audibleBellCheckBox;

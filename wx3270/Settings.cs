@@ -62,6 +62,11 @@ namespace Wx3270
             { ChangeKeyword.PrinterSavePath, "printer save path" },
             { ChangeKeyword.MenuBar, "hide menu bar" },
             { ChangeKeyword.UpshiftCaps, "Upshift Caps Lock behavior" },
+            { ChangeKeyword.ShowSelectionSize, "show selection size" },
+            { ChangeKeyword.ShadeUnusedArea, "shade unused screen area" },
+            { ChangeKeyword.CenterScreen, "center the screen" },
+            { ChangeKeyword.FitScreen, "fit the screen to the window" },
+            { ChangeKeyword.DisableAnimations, "disable dialog animations" },
         };
 
         /// <summary>
@@ -314,6 +319,7 @@ namespace Wx3270
             // Set up the tabs.
             this.OptionsTabInit();
             this.SoundsTabInit();
+            this.DisplayTabInit();
             this.FontTabInit();
             this.ColorTabInit();
             this.KeypadTabInit(this.keypad, this.aplKeypad);
@@ -1378,6 +1384,31 @@ namespace Wx3270
             /// Upshift Caps Lock behavior.
             /// </summary>
             public const string UpshiftCaps = "upshiftCaps";
+
+            /// <summary>
+            /// Show selection size.
+            /// </summary>
+            public const string ShowSelectionSize = "ShowSelectionSize";
+
+            /// <summary>
+            /// Shade unused screen area.
+            /// </summary>
+            public const string ShadeUnusedArea = "ShadeUnusedArea";
+
+            /// <summary>
+            /// Center the screen.
+            /// </summary>
+            public const string CenterScreen = "CenterScreen";
+
+            /// <summary>
+            /// Fit the screen to the window.
+            /// </summary>
+            public const string FitScreen = "FitScreen";
+
+            /// <summary>
+            /// Disable dialog animations.
+            /// </summary>
+            public const string DisableAnimations = "DisableAnimations";
         }
 
         /// <summary>
