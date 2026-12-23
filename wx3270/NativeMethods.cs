@@ -39,6 +39,11 @@ namespace Wx3270
         public const uint MAPVK_VK_TO_VSC_EX = 4;
 
         /// <summary>
+        /// Attribute for <see cref="DwmSetWindowAttribute"/> to disable window transitions (animations).
+        /// </summary>
+        public const int DWMWA_TRANSITIONS_FORCEDISABLED = 3;
+
+        /// <summary>
         /// Map a virtual scan code to a virtual key code.
         /// </summary>
         public const uint MAPVK_VSC_TO_VK = 1;
@@ -339,6 +344,17 @@ namespace Wx3270
         /// <returns>False for success.</returns>
         [DllImport("user32.dll")]
         public static extern bool MoveWindow(IntPtr hWnd, int x, int y, int w, int h, bool repaint);
+
+        /// <summary>
+        /// Sets a Desktop Window Manager attribute for a window.
+        /// </summary>
+        /// <param name="hWnd">Window handle.</param>
+        /// <param name="attribute">Attribute to set.</param>
+        /// <param name="value">Attribute value.</param>
+        /// <param name="size">Size of the attribute value, in bytes.</param>
+        /// <returns>Zero for success, an HRESULT otherwise.</returns>
+        [DllImport("dwmapi.dll")]
+        public static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref int value, int size);
 
         /// <summary>
         /// Rectangle structure.

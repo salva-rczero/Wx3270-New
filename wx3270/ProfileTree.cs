@@ -122,6 +122,7 @@ namespace Wx3270
         public ProfileTree(Wx3270App app, MainScreen mainScreen, Connect connect)
         {
             this.InitializeComponent();
+            this.DisableTransitions();
             this.app = app;
             this.mainScreen = mainScreen;
             this.connect = connect;

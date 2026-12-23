@@ -109,6 +109,7 @@ namespace Wx3270
         public FileTransferProgress(IConnectionState connectionState, IBackEnd backEnd, MainScreen mainScreen)
         {
             this.InitializeComponent();
+            this.DisableTransitions();
 
             this.connectionState = connectionState;
             this.backEnd = backEnd;

@@ -99,6 +99,7 @@ namespace Wx3270
         public Settings(Wx3270App app, MainScreen mainScreen, Keypad keypad, AplKeypad aplKeypad)
         {
             this.InitializeComponent();
+            this.DisableTransitions();
 
             this.BaseInit(app, mainScreen, keypad, aplKeypad);
         }
