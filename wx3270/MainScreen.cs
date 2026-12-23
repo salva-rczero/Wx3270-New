@@ -3299,7 +3299,7 @@ Press Alt-F4 or Alt-Q to exit wx3270.");
                         return;
                     }
 
-                    size = this.screenBox.CellSize;
+                    size = this.screenBox.WindowCellSize;
                     break;
                 case B3270.WindowChange.Screen:
                     size = System.Windows.Forms.Screen.FromControl(this).Bounds.Size;
