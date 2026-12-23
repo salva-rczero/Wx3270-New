@@ -432,6 +432,9 @@
     </Compile>
     <Compile Include="Prompt.cs" />
     <Compile Include="Cell.cs" />
+    <Compile Include="ChangeCase.cs" />
+    <Compile Include="MoveWord.cs" />
+    <Compile Include="SerialPassthru.cs" />
     <Compile Include="ColorSettings.cs">
       <SubType>Form</SubType>
     </Compile>

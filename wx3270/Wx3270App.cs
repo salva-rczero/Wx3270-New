@@ -97,6 +97,16 @@ namespace Wx3270
         private readonly List<string> xrmOptions = new List<string>();
 
         /// <summary>
+        /// The change case action.
+        /// </summary>
+        private ChangeCase changeCase;
+
+        /// <summary>
+        /// The move word action.
+        /// </summary>
+        private MoveWord moveWord;
+
+        /// <summary>
         /// The terminal bell.
         /// </summary>
         private Bell bell;
@@ -1100,6 +1110,9 @@ Options:
 
             this.KeyHandler = new KeyHandler(this);
             this.SelectionManager = new SelectionManager(this);
+            var serial = new SerialPassthru(this);
+            this.changeCase = new ChangeCase(this, serial);
+            this.moveWord = new MoveWord(this, serial);
 
             this.Prompt = new Prompt(this.BackEnd);
             this.Cmd = new Cmd(this.BackEnd);

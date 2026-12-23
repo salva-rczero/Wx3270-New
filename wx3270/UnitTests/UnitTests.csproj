@@ -97,6 +97,8 @@
     <Compile Include="NicknameUnitTest.cs" />
     <Compile Include="DisplayOptionsUnitTest.cs" />
     <Compile Include="ScreenImageUnitTest.cs" />
+    <Compile Include="ChangeCaseUnitTest.cs" />
+    <Compile Include="MoveWordUnitTest.cs" />
     <Compile Include="Properties\AssemblyInfo.cs">
       <ExcludeFromStyleCop>True</ExcludeFromStyleCop>
     </Compile>

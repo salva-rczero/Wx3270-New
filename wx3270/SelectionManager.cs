@@ -189,6 +189,15 @@ namespace Wx3270
         }
 
         /// <inheritdoc />
+        public void SelectAll()
+        {
+            var image = this.app.ScreenImage;
+            this.selectAnchor = new Corner(0, 0);
+            this.selectEnd = new Corner(image.LogicalRows - 1, image.LogicalColumns - 1);
+            this.Reselect();
+        }
+
+        /// <inheritdoc />
         public PassthruResult Copy(out string result)
         {
             try
@@ -693,6 +702,9 @@ namespace Wx3270
 
             switch (argsArray[0].ToLowerInvariant())
             {
+                case KeyDirection.All:
+                    this.SelectAll();
+                    return PassthruResult.Success;
                 case KeyDirection.Up:
                     incRow = -1;
                     break;
@@ -706,7 +718,7 @@ namespace Wx3270
                     incColumn = cursorCell.IsDbcsLeft ? 2 : 1;
                     break;
                 default:
-                    result = Constants.Action.KeyboardSelect + ": argument must be Up, Down, Left or Right";
+                    result = Constants.Action.KeyboardSelect + ": argument must be Up, Down, Left, Right or All";
                     return PassthruResult.Failure;
             }
 
@@ -998,6 +1010,11 @@ namespace Wx3270
             /// Extend right.
             /// </summary>
             public const string Right = "right";
+
+            /// <summary>
+            /// Select the entire screen.
+            /// </summary>
+            public const string All = "all";
         }
 
         /// <summary>
