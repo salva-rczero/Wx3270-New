@@ -720,7 +720,7 @@ namespace Wx3270
             var currentEnd = this.selectEnd ?? this.selectAnchor;
             Corner newEnd;
             if (currentEnd.Row0 + incRow < 0
-                || currentEnd.Row0 + incRow >= image.LogicalColumns
+                || currentEnd.Row0 + incRow >= image.LogicalRows
                 || currentEnd.Column0 + incColumn < 0
                 || currentEnd.Column0 + incColumn >= image.LogicalColumns)
             {
