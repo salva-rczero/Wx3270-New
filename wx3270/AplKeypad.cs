@@ -47,6 +47,7 @@ namespace Wx3270
         public AplKeypad(Wx3270App app, IFlash flash, IOpacity opacity)
         {
             this.InitializeComponent();
+            this.DisableTransitions();
             this.app = app;
             if (app != null)
             {

@@ -187,6 +187,7 @@ namespace Wx3270
         public KeyboardPicture(KeyMap<KeyboardMap> map, PictureMode mode = PictureMode.Select, Wx3270App app = null)
         {
             this.InitializeComponent();
+            this.DisableTransitions();
 
             this.Map = map;
             this.PictureMode = mode;

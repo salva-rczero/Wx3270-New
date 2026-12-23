@@ -98,6 +98,7 @@ namespace Wx3270
         public Actions(Wx3270App app, MainScreen mainScreen)
         {
             this.InitializeComponent();
+            this.DisableTransitions();
 
             // Do basic set-up.
             this.app = app;

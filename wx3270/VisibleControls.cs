@@ -17,6 +17,7 @@ namespace Wx3270
         public VisibleControls()
         {
             this.InitializeComponent();
+            this.DisableTransitions();
             I18n.Localize(this);
         }
 
