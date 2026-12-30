@@ -639,6 +639,7 @@
   "MainScreen.form.screenPictureBox.connectToolStripMenuItem": "Connect",
   "MainScreen.form.screenPictureBox.controlCharsMenuItem": "Visible control characters",
   "MainScreen.form.screenPictureBox.controlToolStripMenuItem": "Control",
+  "MainScreen.form.screenPictureBox.copyAppendToolStripMenuItem": "Copy append",
   "MainScreen.form.screenPictureBox.copyToolStripMenuItem1": "Copy",
   "MainScreen.form.screenPictureBox.cursorSelectToolStripMenuItem1": "Cursor Select",
   "MainScreen.form.screenPictureBox.cutToolStripMenuItem": "Cut",

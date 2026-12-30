@@ -429,6 +429,11 @@ THIS SOFTWARE IS PROVIDED BY PAUL MATTES ""AS IS"" AND ANY EXPRESS OR IMPLIED WA
         public class Misc
         {
             /// <summary>
+            /// Argument for the Copy action, to add to the clipboard instead of replacing it.
+            /// </summary>
+            public const string Append = "Append";
+
+            /// <summary>
             /// Registry key.
             /// </summary>
             public const string RegistryKey = @"Software\x3270\wx3270";

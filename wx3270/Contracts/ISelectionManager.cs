@@ -50,8 +50,9 @@ namespace Wx3270.Contracts
         /// Copy to clipboard.
         /// </summary>
         /// <param name="result">Returned result.</param>
+        /// <param name="append">True to add to the text on the clipboard instead of replacing it.</param>
         /// <returns>Pass-through result.</returns>
-        PassthruResult Copy(out string result);
+        PassthruResult Copy(out string result, bool append = false);
 
         /// <summary>
         /// Paste from clipboard.
