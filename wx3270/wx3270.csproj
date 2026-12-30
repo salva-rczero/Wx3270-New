@@ -430,6 +430,7 @@
       <DependentUpon>MacroEditor.cs</DependentUpon>
       <ExcludeFromStyleCop>True</ExcludeFromStyleCop>
     </Compile>
+    <Compile Include="PasteText.cs" />
     <Compile Include="Prompt.cs" />
     <Compile Include="Cell.cs" />
     <Compile Include="ChangeCase.cs" />

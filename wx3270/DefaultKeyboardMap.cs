@@ -115,6 +115,7 @@ namespace Wx3270
             { KeyMap<KeyboardMap>.Key(Keys.U, KeyboardModifier.Ctrl | KeyboardModifier.Mode3270), new KeyboardMap { Actions = B3270.Action.DeleteField + "()", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.V, KeyboardModifier.Ctrl), new KeyboardMap { Actions = Constants.Action.Paste + "()", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.V, KeyboardModifier.Alt), new KeyboardMap { Actions = Constants.Action.Paste + "(" + B3270.PasteStringOption.NoMargin + ")", Exact = true } },
+            { KeyMap<KeyboardMap>.Key(Keys.V, KeyboardModifier.Ctrl | KeyboardModifier.Shift | KeyboardModifier.Mode3270), new KeyboardMap { Actions = Constants.Action.Paste + "(" + Constants.Misc.Next + ")", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.V, KeyboardModifier.Ctrl | KeyboardModifier.Shift | KeyboardModifier.ModeNvt), new KeyboardMap { Actions = B3270.Action.Key + "(U+0016)", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.X, KeyboardModifier.Ctrl), new KeyboardMap { Actions = Constants.Action.Cut + "()", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.X, KeyboardModifier.Ctrl | KeyboardModifier.Shift | KeyboardModifier.ModeNvt), new KeyboardMap { Actions = B3270.Action.Key + "(U+0018)", Exact = true } },

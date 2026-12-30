@@ -1505,6 +1505,11 @@ namespace Wx3270
             public const string Query = "Query";
 
             /// <summary>
+            /// Read buffer action.
+            /// </summary>
+            public const string ReadBuffer = "ReadBuffer";
+
+            /// <summary>
             /// Quit action.
             /// </summary>
             public const string Quit = "Quit";

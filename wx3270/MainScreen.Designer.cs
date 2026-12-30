@@ -164,6 +164,7 @@
             this.copyAppendToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.pasteToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
             this.pasteNoMarginToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
+            this.pasteNextToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.cutToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.selectAllToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.actionsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -1716,6 +1717,7 @@
             this.copyAppendToolStripMenuItem,
             this.pasteToolStripMenuItem1,
             this.pasteNoMarginToolStripMenuItem1,
+            this.pasteNextToolStripMenuItem,
             this.cutToolStripMenuItem,
             this.selectAllToolStripMenuItem});
             this.editToolStripMenuItem.Name = "editToolStripMenuItem";
@@ -1753,6 +1755,14 @@
             this.pasteNoMarginToolStripMenuItem1.Tag = "PasteNoMargin";
             this.pasteNoMarginToolStripMenuItem1.Text = "Paste without margin";
             this.pasteNoMarginToolStripMenuItem1.Click += new System.EventHandler(this.ScreenBoxContextClick);
+            // 
+            // pasteNextToolStripMenuItem
+            // 
+            this.pasteNextToolStripMenuItem.Name = "pasteNextToolStripMenuItem";
+            this.pasteNextToolStripMenuItem.Size = new System.Drawing.Size(231, 26);
+            this.pasteNextToolStripMenuItem.Tag = "PasteNext";
+            this.pasteNextToolStripMenuItem.Text = "Paste next";
+            this.pasteNextToolStripMenuItem.Click += new System.EventHandler(this.ScreenBoxContextClick);
             // 
             // cutToolStripMenuItem
             // 
@@ -2621,6 +2631,7 @@
         private System.Windows.Forms.FlowLayoutPanel timeFlowLayoutPanel;
         private UnpaddedLabel oiaTimingNative;
         private System.Windows.Forms.ToolStripMenuItem pasteNoMarginToolStripMenuItem1;
+        private System.Windows.Forms.ToolStripMenuItem pasteNextToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem aboutWx3270ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem aboutWx3270ToolStripMenuItem1;
     }
