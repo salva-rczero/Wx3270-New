@@ -63,6 +63,7 @@ namespace Wx3270
         public Macros(Wx3270App app, MainScreen mainScreen, SyncedListBoxes<MacroEntry> macroEntries)
         {
             this.InitializeComponent();
+            this.DisableTransitions();
 
             this.app = app;
             this.mainScreen = mainScreen;
