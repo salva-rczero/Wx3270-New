@@ -2140,6 +2140,7 @@ Press Alt-F4 or Alt-Q to exit wx3270.");
         {
             this.UpdateContextKeyMapping(this.screenBoxContextMenuStrip.Items, "fullScreenToolStripMenuItem", Constants.Action.FullScreen + "()");
             this.UpdateContextKeyMapping(this.editToolStripMenuItem.DropDownItems, "copyToolStripMenuItem", Constants.Action.Copy + "()");
+            this.UpdateContextKeyMapping(this.editToolStripMenuItem.DropDownItems, "copyAppendToolStripMenuItem", Constants.Action.Copy + "(" + Constants.Misc.Append + ")");
             this.UpdateContextKeyMapping(this.editToolStripMenuItem.DropDownItems, "pasteToolStripMenuItem", Constants.Action.Paste + "()");
             this.UpdateContextKeyMapping(this.editToolStripMenuItem.DropDownItems, "pasteNoMarginToolStripMenuItem", Constants.Action.Paste + "(" + B3270.PasteStringOption.NoMargin + ")");
             this.UpdateContextKeyMapping(this.editToolStripMenuItem.DropDownItems, "cutToolStripMenuItem", Constants.Action.Cut + "()");
@@ -4674,6 +4675,9 @@ Press Alt-F4 or Alt-Q to exit wx3270.");
                     break;
                 case "Copy":
                     this.App.SelectionManager.Copy(out _);
+                    break;
+                case "CopyAppend":
+                    this.App.SelectionManager.Copy(out _, append: true);
                     break;
                 case "Paste":
                     this.App.SelectionManager.Paste(out _);

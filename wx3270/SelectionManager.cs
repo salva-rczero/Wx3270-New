@@ -188,6 +188,17 @@ namespace Wx3270
             I18n.LocalizeGlobal(Title.UrlError, "URL Start Error");
         }
 
+        /// <summary>
+        /// Add text to the end of other text, starting on a new line.
+        /// </summary>
+        /// <param name="existing">Existing text, possibly empty.</param>
+        /// <param name="added">Text to add.</param>
+        /// <returns>Combined text.</returns>
+        public static string AppendLines(string existing, string added)
+        {
+            return existing + (existing.Length == 0 || existing.EndsWith("\n") ? string.Empty : Environment.NewLine) + added;
+        }
+
         /// <inheritdoc />
         public void SelectAll()
         {
@@ -198,11 +209,11 @@ namespace Wx3270
         }
 
         /// <inheritdoc />
-        public PassthruResult Copy(out string result)
+        public PassthruResult Copy(out string result, bool append = false)
         {
             try
             {
-                return this.UiCopyCut(Constants.Action.Copy, out _, out result);
+                return this.UiCopyCut(Constants.Action.Copy, out _, out result, append);
             }
             finally
             {
@@ -759,8 +770,9 @@ namespace Wx3270
         /// <param name="actionName">Name of the action, for error messages.</param>
         /// <param name="anySelected">Returned true if there is a selection.</param>
         /// <param name="result">Result string.</param>
+        /// <param name="append">True to add to the text on the clipboard instead of replacing it.</param>
         /// <returns>Pass-through result.</returns>
-        private PassthruResult UiCopyCut(string actionName, out bool anySelected, out string result)
+        private PassthruResult UiCopyCut(string actionName, out bool anySelected, out string result, bool append = false)
         {
             result = string.Empty;
             anySelected = false;
@@ -833,13 +845,19 @@ namespace Wx3270
             anySelected = true;
 
             // Copy to the clipboard.
-            var dataObject = new DataObject();
-            dataObject.SetText(string.Join(Environment.NewLine, selection), TextDataFormat.UnicodeText);
-            dataObject.SetText(string.Join(Environment.NewLine, selection), TextDataFormat.Text);
+            var text = string.Join(Environment.NewLine, selection);
             try
             {
                 this.app.Invoke(new MethodInvoker(() =>
                 {
+                    if (append)
+                    {
+                        text = AppendLines(Clipboard.GetText(TextDataFormat.UnicodeText), text);
+                    }
+
+                    var dataObject = new DataObject();
+                    dataObject.SetText(text, TextDataFormat.UnicodeText);
+                    dataObject.SetText(text, TextDataFormat.Text);
                     Clipboard.Clear();
                     Clipboard.SetDataObject(dataObject, true);
                 }));
@@ -863,13 +881,14 @@ namespace Wx3270
         private PassthruResult UiCopy(string commandName, IEnumerable<string> arguments, out string result, string tag)
         {
             // Validate the arguments.
-            if (arguments.Any())
+            var append = arguments.Any();
+            if (append && (arguments.Count() > 1 || !arguments.First().Equals(Constants.Misc.Append, StringComparison.OrdinalIgnoreCase)))
             {
-                result = Constants.Action.Copy + " takes 0 arguments";
+                result = "Usage: " + Constants.Action.Copy + "([" + Constants.Misc.Append + "])";
                 return PassthruResult.Failure;
             }
 
-            return this.Copy(out result);
+            return this.Copy(out result, append);
         }
 
         /// <summary>

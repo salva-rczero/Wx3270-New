@@ -95,6 +95,7 @@
     <Compile Include="ProxyParserUnitTest.cs" />
     <Compile Include="LimitedStackUnitTest.cs" />
     <Compile Include="ActionSyntaxUnitTest.cs" />
+    <Compile Include="CopyAppendUnitTest.cs" />
     <Compile Include="ImportUnitTest.cs" />
     <Compile Include="ProfileUnitTest.cs" />
     <Compile Include="NicknameUnitTest.cs" />
