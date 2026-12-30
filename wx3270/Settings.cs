@@ -66,6 +66,7 @@ namespace Wx3270
             { ChangeKeyword.ShadeUnusedArea, "shade unused screen area" },
             { ChangeKeyword.CenterScreen, "center the screen" },
             { ChangeKeyword.FitScreen, "fit the screen to the window" },
+            { ChangeKeyword.DisableAnimations, "disable dialog animations" },
         };
 
         /// <summary>
@@ -1403,6 +1404,11 @@ namespace Wx3270
             /// Fit the screen to the window.
             /// </summary>
             public const string FitScreen = "FitScreen";
+
+            /// <summary>
+            /// Disable dialog animations.
+            /// </summary>
+            public const string DisableAnimations = "DisableAnimations";
         }
 
         /// <summary>

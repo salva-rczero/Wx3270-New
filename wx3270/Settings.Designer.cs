@@ -287,6 +287,7 @@
             this.shadeUnusedAreaCheckBox = new System.Windows.Forms.CheckBox();
             this.centerScreenCheckBox = new System.Windows.Forms.CheckBox();
             this.fitScreenCheckBox = new System.Windows.Forms.CheckBox();
+            this.disableAnimationsCheckBox = new System.Windows.Forms.CheckBox();
             this.soundsTab = new System.Windows.Forms.TabPage();
             this.soundsGroupBox = new System.Windows.Forms.GroupBox();
             this.soundLayoutPanel = new System.Windows.Forms.TableLayoutPanel();
@@ -4038,7 +4039,7 @@
             this.displayOptionsGroupBox.Margin = new System.Windows.Forms.Padding(4);
             this.displayOptionsGroupBox.Name = "displayOptionsGroupBox";
             this.displayOptionsGroupBox.Padding = new System.Windows.Forms.Padding(4);
-            this.displayOptionsGroupBox.Size = new System.Drawing.Size(439, 152);
+            this.displayOptionsGroupBox.Size = new System.Drawing.Size(439, 180);
             this.displayOptionsGroupBox.TabIndex = 0;
             this.displayOptionsGroupBox.TabStop = false;
             this.displayOptionsGroupBox.Text = "Display";
@@ -4049,11 +4050,12 @@
             this.displayFlowLayoutPanel.Controls.Add(this.shadeUnusedAreaCheckBox);
             this.displayFlowLayoutPanel.Controls.Add(this.centerScreenCheckBox);
             this.displayFlowLayoutPanel.Controls.Add(this.fitScreenCheckBox);
+            this.displayFlowLayoutPanel.Controls.Add(this.disableAnimationsCheckBox);
             this.displayFlowLayoutPanel.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
             this.displayFlowLayoutPanel.Location = new System.Drawing.Point(12, 23);
             this.displayFlowLayoutPanel.Margin = new System.Windows.Forms.Padding(4);
             this.displayFlowLayoutPanel.Name = "displayFlowLayoutPanel";
-            this.displayFlowLayoutPanel.Size = new System.Drawing.Size(419, 117);
+            this.displayFlowLayoutPanel.Size = new System.Drawing.Size(419, 145);
             this.displayFlowLayoutPanel.TabIndex = 0;
             this.displayFlowLayoutPanel.WrapContents = false;
             // 
@@ -4112,6 +4114,20 @@
             this.toolTip1.SetToolTip(this.fitScreenCheckBox, "Adapt the size of the text so the current 3270 screen fills the window");
             this.fitScreenCheckBox.UseVisualStyleBackColor = true;
             this.fitScreenCheckBox.CheckedChanged += new System.EventHandler(this.DisplayCheckBoxChanged);
+            // 
+            // disableAnimationsCheckBox
+            // 
+            this.disableAnimationsCheckBox.AutoSize = true;
+            this.disableAnimationsCheckBox.Location = new System.Drawing.Point(4, 116);
+            this.disableAnimationsCheckBox.Margin = new System.Windows.Forms.Padding(4);
+            this.disableAnimationsCheckBox.Name = "disableAnimationsCheckBox";
+            this.disableAnimationsCheckBox.Size = new System.Drawing.Size(200, 20);
+            this.disableAnimationsCheckBox.TabIndex = 4;
+            this.disableAnimationsCheckBox.Tag = "DisableAnimations";
+            this.disableAnimationsCheckBox.Text = "Disable dialog animations";
+            this.toolTip1.SetToolTip(this.disableAnimationsCheckBox, "Hide dialogs without an animation, which keeps closed dialogs out of the Windows 11 taskbar preview");
+            this.disableAnimationsCheckBox.UseVisualStyleBackColor = true;
+            this.disableAnimationsCheckBox.CheckedChanged += new System.EventHandler(this.DisplayCheckBoxChanged);
             // 
             // soundsTab
             // 
@@ -5062,6 +5078,7 @@
         private System.Windows.Forms.CheckBox shadeUnusedAreaCheckBox;
         private System.Windows.Forms.CheckBox centerScreenCheckBox;
         private System.Windows.Forms.CheckBox fitScreenCheckBox;
+        private System.Windows.Forms.CheckBox disableAnimationsCheckBox;
         private Wx3270.NoSelectButton playAudibleBell;
         private Wx3270.NoSelectButton playKeyboardClick;
         private System.Windows.Forms.CheckBox audibleBellCheckBox;

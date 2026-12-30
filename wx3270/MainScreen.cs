@@ -2647,6 +2647,7 @@ Press Alt-F4 or Alt-Q to exit wx3270.");
 
             // Update the display options.
             this.screenBox.SetScreenOptions(newProfile.ShadeUnusedArea, newProfile.CenterScreen, newProfile.FitScreen);
+            Extensions.ChangeTransitions(newProfile.DisableAnimations);
             this.ChangeOiaSelection(this.App.ScreenImage);
         }
 

@@ -25,6 +25,7 @@ namespace Wx3270
                 Assert.IsFalse(profile.ShadeUnusedArea);
                 Assert.IsFalse(profile.CenterScreen);
                 Assert.IsFalse(profile.FitScreen);
+                Assert.IsTrue(profile.DisableAnimations);
             }
         }
 
@@ -54,6 +55,7 @@ namespace Wx3270
             Assert.IsTrue(OptionsCrossbar.Merge(new Profile(), new Profile { ShadeUnusedArea = true }, ImportType.OtherSettingsReplace));
             Assert.IsTrue(OptionsCrossbar.Merge(new Profile(), new Profile { CenterScreen = true }, ImportType.OtherSettingsReplace));
             Assert.IsTrue(OptionsCrossbar.Merge(new Profile(), new Profile { FitScreen = true }, ImportType.OtherSettingsReplace));
+            Assert.IsTrue(OptionsCrossbar.Merge(new Profile(), new Profile { DisableAnimations = false }, ImportType.OtherSettingsReplace));
         }
 
         /// <summary>
@@ -68,6 +70,7 @@ namespace Wx3270
                 ShadeUnusedArea = true,
                 CenterScreen = true,
                 FitScreen = true,
+                DisableAnimations = false,
             };
         }
 
@@ -81,6 +84,7 @@ namespace Wx3270
             Assert.IsTrue(profile.ShadeUnusedArea);
             Assert.IsTrue(profile.CenterScreen);
             Assert.IsTrue(profile.FitScreen);
+            Assert.IsFalse(profile.DisableAnimations);
         }
     }
 }

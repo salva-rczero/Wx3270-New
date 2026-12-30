@@ -511,6 +511,12 @@ namespace Wx3270
         public bool FitScreen { get; set; }
 
         /// <summary>
+        /// Gets or sets a value indicating whether to hide dialogs without an animation.
+        /// </summary>
+        [JsonProperty]
+        public bool DisableAnimations { get; set; } = true;
+
+        /// <summary>
         /// Should-serialize method for the <see cref="Oversize"/> field.
         /// </summary>
         /// <returns>True if it should be serialized.</returns>

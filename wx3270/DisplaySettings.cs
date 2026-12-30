@@ -55,6 +55,9 @@ namespace Wx3270
                 case ChangeKeyword.FitScreen:
                     profile.FitScreen = value;
                     break;
+                case ChangeKeyword.DisableAnimations:
+                    profile.DisableAnimations = value;
+                    break;
             }
         }
 
@@ -87,6 +90,7 @@ namespace Wx3270
                 (this.shadeUnusedAreaCheckBox, newProfile.ShadeUnusedArea),
                 (this.centerScreenCheckBox, newProfile.CenterScreen),
                 (this.fitScreenCheckBox, newProfile.FitScreen),
+                (this.disableAnimationsCheckBox, newProfile.DisableAnimations),
             };
             foreach (var box in checkBoxes)
             {

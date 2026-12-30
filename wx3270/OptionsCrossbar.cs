@@ -116,6 +116,7 @@ namespace Wx3270
                 toProfile.CrosshairCursor == fromProfile.CrosshairCursor &&
                 toProfile.CursorBlink == fromProfile.CursorBlink &&
                 toProfile.CursorType == fromProfile.CursorType &&
+                toProfile.DisableAnimations == fromProfile.DisableAnimations &&
                 toProfile.FitScreen == fromProfile.FitScreen &&
                 toProfile.HostCodePage == fromProfile.HostCodePage &&
                 toProfile.MenuBar == fromProfile.MenuBar &&
@@ -147,6 +148,7 @@ namespace Wx3270
             toProfile.CrosshairCursor = fromProfile.CrosshairCursor;
             toProfile.CursorBlink = fromProfile.CursorBlink;
             toProfile.CursorType = fromProfile.CursorType;
+            toProfile.DisableAnimations = fromProfile.DisableAnimations;
             toProfile.FitScreen = fromProfile.FitScreen;
             toProfile.HostCodePage = fromProfile.HostCodePage;
             toProfile.MenuBar = fromProfile.MenuBar;
