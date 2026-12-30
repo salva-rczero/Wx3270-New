@@ -1599,6 +1599,11 @@ namespace Wx3270
             /// Model query.
             /// </summary>
             public const string Model = "Model";
+
+            /// <summary>
+            /// 1-origin cursor position query.
+            /// </summary>
+            public const string Cursor1 = "Cursor1";
         }
 
         /// <summary>

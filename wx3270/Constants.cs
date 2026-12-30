@@ -362,6 +362,11 @@ THIS SOFTWARE IS PROVIDED BY PAUL MATTES ""AS IS"" AND ANY EXPRESS OR IMPLIED WA
             public const string Macro = "uMacro";
 
             /// <summary>
+            /// The name of the move word action.
+            /// </summary>
+            public const string MoveWord = "uMoveWord";
+
+            /// <summary>
             /// The name of the Paste action.
             /// </summary>
             public const string Paste = "uPaste";
