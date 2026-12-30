@@ -111,6 +111,21 @@ namespace Wx3270
         private int fitColumns = 0;
 
         /// <summary>
+        /// True if the area outside of the logical screen has a different color.
+        /// </summary>
+        private bool shadeUnusedArea = false;
+
+        /// <summary>
+        /// True if the logical screen is centered in the window.
+        /// </summary>
+        private bool centerScreen = false;
+
+        /// <summary>
+        /// True if the displayed font is adapted to the logical screen.
+        /// </summary>
+        private bool fitScreen = false;
+
+        /// <summary>
         /// The font that defines the size of the window, which has room for the maximum number of rows and columns.
         /// </summary>
         private Font windowFont;
@@ -762,7 +777,7 @@ namespace Wx3270
             Colors colors)
         {
             // Clear the image.
-            e.Graphics.Clear(UnusedAreaColor(ColorBackground(image, colors)));
+            e.Graphics.Clear(this.UnusedAreaColor(ColorBackground(image, colors)));
 
             // If the cursor is off, we are not in crosshair mode, or the screen array is not floating, there is nothing to do.
             if (!image.CursorEnabled ||
@@ -827,6 +842,26 @@ namespace Wx3270
                     this.ScreenNeedsDrawing("activated", false, null);
                 }
             }
+        }
+
+        /// <summary>
+        /// Set the options for displaying a logical screen that is smaller than the maximum size.
+        /// </summary>
+        /// <param name="shadeUnusedArea">True to display the unused area in a different color.</param>
+        /// <param name="centerScreen">True to center the screen.</param>
+        /// <param name="fitScreen">True to adapt the font so the screen fills the window.</param>
+        public void SetScreenOptions(bool shadeUnusedArea, bool centerScreen, bool fitScreen)
+        {
+            if (this.shadeUnusedArea == shadeUnusedArea && this.centerScreen == centerScreen && this.fitScreen == fitScreen)
+            {
+                return;
+            }
+
+            this.shadeUnusedArea = shadeUnusedArea;
+            this.centerScreen = centerScreen;
+            this.fitScreen = fitScreen;
+            this.FitLogicalScreen();
+            this.ScreenNeedsDrawing("screen options", true, null);
         }
 
         /// <summary>
@@ -1062,19 +1097,6 @@ namespace Wx3270
         }
 
         /// <summary>
-        /// Compute the color of the area that is not used by the logical screen.
-        /// </summary>
-        /// <param name="background">Screen background color.</param>
-        /// <returns>A color slightly different from the background.</returns>
-        private static Color UnusedAreaColor(Color background)
-        {
-            // Move 1/8 of the way towards white for dark backgrounds, or towards black for light ones.
-            var target = background.GetBrightness() < 0.5F ? 255 : 0;
-            int Blend(int component) => component + ((target - component) / 8);
-            return Color.FromArgb(Blend(background.R), Blend(background.G), Blend(background.B));
-        }
-
-        /// <summary>
         /// Test an image for having a logical screen that is smaller than the maximum size.
         /// </summary>
         /// <param name="image">Image to inspect.</param>
@@ -1119,12 +1141,35 @@ namespace Wx3270
         }
 
         /// <summary>
-        /// Compute the location of the upper left corner of the logical screen, which is centered within the picture box.
+        /// Compute the color of the area that is not used by the logical screen.
+        /// </summary>
+        /// <param name="background">Screen background color.</param>
+        /// <returns>A color slightly different from the background, or the background itself if the option is off.</returns>
+        private Color UnusedAreaColor(Color background)
+        {
+            if (!this.shadeUnusedArea)
+            {
+                return background;
+            }
+
+            // Move 1/8 of the way towards white for dark backgrounds, or towards black for light ones.
+            var target = background.GetBrightness() < 0.5F ? 255 : 0;
+            int Blend(int component) => component + ((target - component) / 8);
+            return Color.FromArgb(Blend(background.R), Blend(background.G), Blend(background.B));
+        }
+
+        /// <summary>
+        /// Compute the location of the upper left corner of the logical screen within the picture box.
         /// </summary>
         /// <param name="image">Image to inspect.</param>
         /// <returns>Location in pixels.</returns>
         private Point ComputeOrigin(ScreenImage image)
         {
+            if (!this.centerScreen)
+            {
+                return Point.Empty;
+            }
+
             return new Point(
                 Math.Max(0, (this.pictureBox.Width - (image.LogicalColumns * this.CellSize.Width)) / 2),
                 Math.Max(0, (this.pictureBox.Height - (image.LogicalRows * this.CellSize.Height)) / 2));
@@ -1139,7 +1184,7 @@ namespace Wx3270
         /// <param name="background">Background color for the logical screen.</param>
         private void ClearWithUnusedArea(Graphics graphics, ScreenImage image, Colors colors, Color background)
         {
-            graphics.Clear(UnusedAreaColor(background));
+            graphics.Clear(this.UnusedAreaColor(background));
 
             if (CrosshairDisplayed(image))
             {
@@ -1393,7 +1438,8 @@ namespace Wx3270
             }
 
             var area = this.pictureBox.Parent.Size;
-            if (this.crosshairBox != null
+            if (this.fitScreen
+                && this.crosshairBox != null
                 && this.fitRows > 0
                 && this.fitColumns > 0
                 && (this.fitRows < this.lastRows || this.fitColumns < this.lastColumns))

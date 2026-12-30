@@ -508,6 +508,9 @@
       <ExcludeFromStyleCop>True</ExcludeFromStyleCop>
     </Compile>
     <Compile Include="Sound.cs" />
+    <Compile Include="DisplaySettings.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="SoundSettings.cs">
       <SubType>Form</SubType>
     </Compile>
