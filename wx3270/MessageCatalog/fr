@@ -674,6 +674,7 @@
   "MainScreen.form.screenPictureBox.openProfilesWindowToolStripMenuItem": "Ouvrir la fenêtre des profils",
   "MainScreen.form.screenPictureBox.pA1ToolStripMenuItem1": "PA1",
   "MainScreen.form.screenPictureBox.pA2ToolStripMenuItem1": "PA2",
+  "MainScreen.form.screenPictureBox.pasteNextToolStripMenuItem": "Coller la suite",
   "MainScreen.form.screenPictureBox.pasteNoMarginToolStripMenuItem1": "Coller sans marge",
   "MainScreen.form.screenPictureBox.pasteToolStripMenuItem1": "Coller",
   "MainScreen.form.screenPictureBox.permanentToolStripMenuItem": "Permanent",

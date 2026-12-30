@@ -674,6 +674,7 @@
   "MainScreen.form.screenPictureBox.openProfilesWindowToolStripMenuItem": "Open Profiles window",
   "MainScreen.form.screenPictureBox.pA1ToolStripMenuItem1": "PA1",
   "MainScreen.form.screenPictureBox.pA2ToolStripMenuItem1": "PA2",
+  "MainScreen.form.screenPictureBox.pasteNextToolStripMenuItem": "Paste next",
   "MainScreen.form.screenPictureBox.pasteNoMarginToolStripMenuItem1": "Paste without margin",
   "MainScreen.form.screenPictureBox.pasteToolStripMenuItem1": "Paste",
   "MainScreen.form.screenPictureBox.permanentToolStripMenuItem": "Permanent",

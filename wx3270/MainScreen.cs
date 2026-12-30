@@ -2142,6 +2142,7 @@ Press Alt-F4 or Alt-Q to exit wx3270.");
             this.UpdateContextKeyMapping(this.editToolStripMenuItem.DropDownItems, "copyToolStripMenuItem", Constants.Action.Copy + "()");
             this.UpdateContextKeyMapping(this.editToolStripMenuItem.DropDownItems, "pasteToolStripMenuItem", Constants.Action.Paste + "()");
             this.UpdateContextKeyMapping(this.editToolStripMenuItem.DropDownItems, "pasteNoMarginToolStripMenuItem", Constants.Action.Paste + "(" + B3270.PasteStringOption.NoMargin + ")");
+            this.UpdateContextKeyMapping(this.editToolStripMenuItem.DropDownItems, "pasteNextToolStripMenuItem", Constants.Action.Paste + "(" + Constants.Misc.Next + ")");
             this.UpdateContextKeyMapping(this.editToolStripMenuItem.DropDownItems, "cutToolStripMenuItem", Constants.Action.Cut + "()");
             this.UpdateContextKeyMapping(this.screenBoxContextMenuStrip.Items, "biggerToolStripMenuItem", Constants.Action.StepEfont + $"({Constants.Misc.Bigger})");
             this.UpdateContextKeyMapping(this.screenBoxContextMenuStrip.Items, "smallerToolStripMenuItem", Constants.Action.StepEfont + $"({Constants.Misc.Smaller})");
@@ -4674,6 +4675,9 @@ Press Alt-F4 or Alt-Q to exit wx3270.");
                     break;
                 case "PasteNoMargin":
                     this.App.SelectionManager.Paste(out _, nomargin: true);
+                    break;
+                case "PasteNext":
+                    this.App.SelectionManager.PasteNext(out _);
                     break;
                 case "Cut":
                     this.App.SelectionManager.Cut(out _);

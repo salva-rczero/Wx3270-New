@@ -63,6 +63,14 @@ namespace Wx3270.Contracts
         PassthruResult Paste(out string result, bool nomargin = false, string tag = null);
 
         /// <summary>
+        /// Paste the text that did not fit the last time.
+        /// </summary>
+        /// <param name="result">Returned result.</param>
+        /// <param name="tag">Tag for asynchronous completion, or null if this is not a pass-through action.</param>
+        /// <returns>Pass-through result.</returns>
+        PassthruResult PasteNext(out string result, string tag = null);
+
+        /// <summary>
         /// Cut to clipboard.
         /// </summary>
         /// <param name="result">Returned result.</param>
