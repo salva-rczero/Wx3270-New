@@ -456,6 +456,7 @@ You can also define the window title here. This is a per-profile setting; you ca
             this.modelGroupBox.Enabled = this.isFullProfile;
             this.terminalNameGroupBox.Enabled = this.isFullProfile;
             this.miscGroupBox.Enabled = this.isFullProfile;
+            this.clipboardGroupBox.Enabled = this.isFullProfile;
             this.codePageGroupBox.Enabled = this.isFullProfile;
 
             // Set the code page.
@@ -796,6 +797,7 @@ You can also define the window title here. This is a per-profile setting; you ca
                 (this.showTimingCheckBox, profile.ShowTiming),
                 (this.alwaysInsertCheckBox, profile.AlwaysInsert),
                 (this.upshiftCapsCheckBox, profile.UpshiftCaps),
+                (this.pasteMovesCursorCheckBox, profile.PasteMovesCursor),
             };
             foreach (var box in checkBoxes)
             {
@@ -999,6 +1001,11 @@ You can also define the window title here. This is a per-profile setting; you ca
                         (current) => current.UpshiftCaps = checkBox.Checked,
                         ChangeName(ChangeKeyword.UpshiftCaps));
                     this.mainScreen.RefreshOiaMod();
+                    break;
+                case ChangeKeyword.PasteMovesCursor:
+                    this.ProfileManager.PushAndSave(
+                        (current) => current.PasteMovesCursor = checkBox.Checked,
+                        ChangeName(ChangeKeyword.PasteMovesCursor));
                     break;
             }
         }

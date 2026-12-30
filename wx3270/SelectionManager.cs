@@ -10,6 +10,7 @@ namespace Wx3270
     using System.Drawing;
     using System.Linq;
     using System.Text;
+    using System.Text.RegularExpressions;
     using System.Windows.Forms;
 
     using I18nBase;
@@ -149,6 +150,13 @@ namespace Wx3270
         }
 
         /// <summary>
+        /// Gets a value indicating whether the 3270 screen can be modified now.
+        /// </summary>
+        private bool CanModify3270 =>
+            Wx3270App.ModifierModeFromConnectionState(this.app.ConnectionState) == KeyboardModifier.Mode3270 &&
+            this.app.OiaState.Lock == Lock.Unlocked;
+
+        /// <summary>
         /// Gets the buffer address of the start of the selection.
         /// </summary>
         private int SelectStartBaddr0
@@ -219,7 +227,7 @@ namespace Wx3270
         }
 
         /// <inheritdoc />
-        public PassthruResult Paste(out string result, bool noMargin = false)
+        public PassthruResult Paste(out string result, bool noMargin = false, string tag = null)
         {
             result = string.Empty;
 
@@ -248,12 +256,31 @@ namespace Wx3270
             }
 
             Trace.Line(Trace.Type.Clipboard, "Paste: got {0}", data);
-            var hexData = "0x" + string.Join(string.Empty, Encoding.UTF8.GetBytes(data).Select(b => b.ToString("x2")));
-            var action = noMargin ?
-                new BackEndAction(B3270.Action.PasteString, B3270.PasteStringOption.NoMargin, hexData) :
-                new BackEndAction(B3270.Action.PasteString, hexData);
-            this.app.BackEnd.RunAction(action, ErrorBox.Completion(I18n.Get(Title.Paste)));
-            return PassthruResult.Success;
+            var paste = PasteAction(data, noMargin);
+            if (this.app.ProfileManager.Current.PasteMovesCursor || !this.CanModify3270)
+            {
+                this.app.BackEnd.RunAction(paste, ErrorBox.Completion(I18n.Get(Title.Paste)));
+                return PassthruResult.Success;
+            }
+
+            // Ask the emulator for the cursor position, because the UI's copy might not be up to date. Then paste and move back.
+            this.app.BackEnd.RunAction(
+                new BackEndAction(B3270.Action.Query, B3270.Query.Cursor1),
+                (cookie, success, text, misc) =>
+                {
+                    var cursor = Regex.Match(text ?? string.Empty, @"row (\d+) column (\d+)");
+                    if (!success || !cursor.Success)
+                    {
+                        this.PasteComplete(false, text, tag);
+                        return;
+                    }
+
+                    var moveBack = new BackEndAction(B3270.Action.MoveCursor1, cursor.Groups[1].Value, cursor.Groups[2].Value);
+                    this.app.BackEnd.RunActions(
+                        new[] { paste, moveBack },
+                        (cookie2, success2, text2, misc2) => this.PasteComplete(success2, text2, tag));
+                });
+            return tag != null ? PassthruResult.Pending : PassthruResult.Success;
         }
 
         /// <inheritdoc />
@@ -601,6 +628,20 @@ namespace Wx3270
         }
 
         /// <summary>
+        /// Construct the action to paste text.
+        /// </summary>
+        /// <param name="data">Text to paste.</param>
+        /// <param name="noMargin">True to disable margined paste.</param>
+        /// <returns>Paste action.</returns>
+        private static BackEndAction PasteAction(string data, bool noMargin)
+        {
+            var hexData = "0x" + string.Join(string.Empty, Encoding.UTF8.GetBytes(data).Select(b => b.ToString("x2")));
+            return noMargin ?
+                new BackEndAction(B3270.Action.PasteString, B3270.PasteStringOption.NoMargin, hexData) :
+                new BackEndAction(B3270.Action.PasteString, hexData);
+        }
+
+        /// <summary>
         /// Unselect everything.
         /// </summary>
         /// <returns>True if anything was selected.</returns>
@@ -610,6 +651,24 @@ namespace Wx3270
             this.selectAnchor = null;
             this.selectEnd = null;
             return changed;
+        }
+
+        /// <summary>
+        /// Complete an asynchronous paste.
+        /// </summary>
+        /// <param name="success">True if the paste succeeded.</param>
+        /// <param name="result">Result text.</param>
+        /// <param name="tag">Pass-through tag, or null if this was not a pass-through action.</param>
+        private void PasteComplete(bool success, string result, string tag)
+        {
+            if (tag != null)
+            {
+                this.app.BackEnd.PassthruComplete(success, result, tag);
+            }
+            else if (!success)
+            {
+                ErrorBox.Show(result, I18n.Get(Title.Paste));
+            }
         }
 
         /// <summary>
@@ -939,7 +998,7 @@ namespace Wx3270
                 }
             }
 
-            return this.Paste(out result, noMargin);
+            return this.Paste(out result, noMargin, tag);
         }
 
         /// <summary>

@@ -93,6 +93,7 @@
     <Compile Include="LimitedStackUnitTest.cs" />
     <Compile Include="ActionSyntaxUnitTest.cs" />
     <Compile Include="ImportUnitTest.cs" />
+    <Compile Include="PasteMovesCursorUnitTest.cs" />
     <Compile Include="ProfileUnitTest.cs" />
     <Compile Include="NicknameUnitTest.cs" />
     <Compile Include="ScreenImageUnitTest.cs" />

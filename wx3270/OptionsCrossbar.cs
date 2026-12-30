@@ -122,6 +122,7 @@ namespace Wx3270
                 toProfile.NopInterval == fromProfile.NopInterval &&
                 toProfile.OpacityPercent == fromProfile.OpacityPercent &&
                 toProfile.Oversize.Equals(fromProfile.Oversize) &&
+                toProfile.PasteMovesCursor == fromProfile.PasteMovesCursor &&
                 toProfile.PreferIpv4 == fromProfile.PreferIpv4 &&
                 toProfile.PreferIpv6 == fromProfile.PreferIpv6 &&
                 toProfile.Printer == fromProfile.Printer &&
@@ -149,6 +150,7 @@ namespace Wx3270
             toProfile.NopInterval = fromProfile.NopInterval;
             toProfile.OpacityPercent = fromProfile.OpacityPercent;
             toProfile.Oversize = fromProfile.Oversize.Clone();
+            toProfile.PasteMovesCursor = fromProfile.PasteMovesCursor;
             toProfile.PreferIpv4 = fromProfile.PreferIpv4;
             toProfile.PreferIpv6 = fromProfile.PreferIpv6;
             toProfile.Printer = fromProfile.Printer;
