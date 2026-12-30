@@ -97,6 +97,7 @@ namespace Wx3270
             { KeyMap<KeyboardMap>.Key(Keys.D2, KeyboardModifier.Alt), new KeyboardMap { Actions = B3270.Action.PA + "(2)", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.D3, KeyboardModifier.Alt), new KeyboardMap { Actions = B3270.Action.PA + "(3)", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.A, KeyboardModifier.Alt | KeyboardModifier.Mode3270), new KeyboardMap { Actions = B3270.Action.Attn + "()", Exact = true } },
+            { KeyMap<KeyboardMap>.Key(Keys.A, KeyboardModifier.Ctrl | KeyboardModifier.Mode3270), new KeyboardMap { Actions = Constants.Action.KeyboardSelect + "(all)", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.C, KeyboardModifier.Ctrl), new KeyboardMap { Actions = Constants.Action.Copy + "()", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.C, KeyboardModifier.Ctrl | KeyboardModifier.Shift | KeyboardModifier.ModeNvt), new KeyboardMap { Actions = B3270.Action.Key + "(U+0003)", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.C, KeyboardModifier.Alt), new KeyboardMap { Actions = B3270.Action.Clear + "()", Exact = true } },

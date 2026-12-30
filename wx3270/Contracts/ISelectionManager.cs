@@ -47,6 +47,11 @@ namespace Wx3270.Contracts
         void Clear();
 
         /// <summary>
+        /// Select the entire screen.
+        /// </summary>
+        void SelectAll();
+
+        /// <summary>
         /// Copy to clipboard.
         /// </summary>
         /// <param name="result">Returned result.</param>

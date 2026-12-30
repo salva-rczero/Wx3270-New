@@ -164,6 +164,7 @@
             this.pasteToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
             this.pasteNoMarginToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
             this.cutToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.selectAllToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.actionsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.openActionsWindowToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.connectToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -1713,7 +1714,8 @@
             this.copyToolStripMenuItem1,
             this.pasteToolStripMenuItem1,
             this.pasteNoMarginToolStripMenuItem1,
-            this.cutToolStripMenuItem});
+            this.cutToolStripMenuItem,
+            this.selectAllToolStripMenuItem});
             this.editToolStripMenuItem.Name = "editToolStripMenuItem";
             this.editToolStripMenuItem.Size = new System.Drawing.Size(160, 26);
             this.editToolStripMenuItem.Text = "Edit";
@@ -1749,6 +1751,14 @@
             this.cutToolStripMenuItem.Tag = "Cut";
             this.cutToolStripMenuItem.Text = "Cut";
             this.cutToolStripMenuItem.Click += new System.EventHandler(this.ScreenBoxContextClick);
+            // 
+            // selectAllToolStripMenuItem
+            // 
+            this.selectAllToolStripMenuItem.Name = "selectAllToolStripMenuItem";
+            this.selectAllToolStripMenuItem.Size = new System.Drawing.Size(231, 26);
+            this.selectAllToolStripMenuItem.Tag = "SelectAll";
+            this.selectAllToolStripMenuItem.Text = "Select all";
+            this.selectAllToolStripMenuItem.Click += new System.EventHandler(this.ScreenBoxContextClick);
             // 
             // actionsToolStripMenuItem
             // 
@@ -2577,6 +2587,7 @@
         private System.Windows.Forms.ToolStripMenuItem copyToolStripMenuItem1;
         private System.Windows.Forms.ToolStripMenuItem pasteToolStripMenuItem1;
         private System.Windows.Forms.ToolStripMenuItem cutToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem selectAllToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem menuBarToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem temporaryToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem permanentToolStripMenuItem;

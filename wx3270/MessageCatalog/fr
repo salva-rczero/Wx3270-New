@@ -712,6 +712,7 @@
   "MainScreen.form.screenPictureBox.rightToolStripMenuItem": "Droite",
   "MainScreen.form.screenPictureBox.saveToFileToolStripMenuItem": "Enregistrer dans un fichier",
   "MainScreen.form.screenPictureBox.screenTracingMenuItem": "Traçage d'écran",
+  "MainScreen.form.screenPictureBox.selectAllToolStripMenuItem": "Tout sélectionner",
   "MainScreen.form.screenPictureBox.sendToPrinterToolStripMenuItem": "Envoyer à l'imprimante",
   "MainScreen.form.screenPictureBox.settingsToolStripMenuItem": "Paramètres",
   "MainScreen.form.screenPictureBox.smallerToolStripMenuItem": "Plus petit",

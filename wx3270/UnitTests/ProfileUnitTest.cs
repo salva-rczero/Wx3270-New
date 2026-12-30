@@ -25,5 +25,18 @@ namespace Wx3270
             profile1.Version.Major = 999;
             Assert.IsFalse(profile1.Equals(profile2));
         }
+
+        /// <summary>
+        /// Test the default mapping for selecting the entire screen, which must not hide the control character in NVT mode.
+        /// </summary>
+        [TestMethod]
+        public void SelectAllKeyMap()
+        {
+            var map = new Profile().KeyboardMap;
+            var key = KeyMap<KeyboardMap>.Key(System.Windows.Forms.Keys.A, KeyboardModifier.Ctrl | KeyboardModifier.Mode3270);
+            Assert.AreEqual("uKeyboardSelect(all)", map[key].Actions);
+            Assert.IsFalse(map.ContainsKey(KeyMap<KeyboardMap>.Key(System.Windows.Forms.Keys.A, KeyboardModifier.Ctrl)));
+            Assert.IsFalse(map.ContainsKey(KeyMap<KeyboardMap>.Key(System.Windows.Forms.Keys.A, KeyboardModifier.Ctrl | KeyboardModifier.ModeNvt)));
+        }
     }
 }

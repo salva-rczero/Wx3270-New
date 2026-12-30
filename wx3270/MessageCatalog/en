@@ -712,6 +712,7 @@
   "MainScreen.form.screenPictureBox.rightToolStripMenuItem": "Right",
   "MainScreen.form.screenPictureBox.saveToFileToolStripMenuItem": "Save to File",
   "MainScreen.form.screenPictureBox.screenTracingMenuItem": "Screen tracing",
+  "MainScreen.form.screenPictureBox.selectAllToolStripMenuItem": "Select all",
   "MainScreen.form.screenPictureBox.sendToPrinterToolStripMenuItem": "Send to Printer",
   "MainScreen.form.screenPictureBox.settingsToolStripMenuItem": "Settings",
   "MainScreen.form.screenPictureBox.smallerToolStripMenuItem": "Smaller",
