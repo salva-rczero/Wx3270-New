@@ -317,6 +317,11 @@ THIS SOFTWARE IS PROVIDED BY PAUL MATTES ""AS IS"" AND ANY EXPRESS OR IMPLIED WA
         public class Action
         {
             /// <summary>
+            /// The name of the change case action.
+            /// </summary>
+            public const string ChangeCase = "uChangeCase";
+
+            /// <summary>
             /// The name of the Chord action.
             /// </summary>
             public const string Chord = "uChord";

@@ -1335,6 +1335,11 @@ namespace Wx3270
             public const string Abort = "Abort";
 
             /// <summary>
+            /// Screen contents action.
+            /// </summary>
+            public const string Ascii = "Ascii";
+
+            /// <summary>
             /// Attention action.
             /// </summary>
             public const string Attn = "Attn";
@@ -1599,6 +1604,11 @@ namespace Wx3270
             /// Model query.
             /// </summary>
             public const string Model = "Model";
+
+            /// <summary>
+            /// 1-origin cursor position query.
+            /// </summary>
+            public const string Cursor1 = "Cursor1";
         }
 
         /// <summary>

@@ -102,6 +102,7 @@ namespace Wx3270
             { KeyMap<KeyboardMap>.Key(Keys.C, KeyboardModifier.Alt), new KeyboardMap { Actions = B3270.Action.Clear + "()", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.D, KeyboardModifier.Alt | KeyboardModifier.Mode3270), new KeyboardMap { Actions = B3270.Action.Dup + "()", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.E, KeyboardModifier.Alt | KeyboardModifier.Mode3270), new KeyboardMap { Actions = B3270.Action.EraseEOF + "()", Exact = true } },
+            { KeyMap<KeyboardMap>.Key(Keys.M, KeyboardModifier.Ctrl | KeyboardModifier.Mode3270), new KeyboardMap { Actions = Constants.Action.ChangeCase + "()", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.M, KeyboardModifier.Alt | KeyboardModifier.Mode3270), new KeyboardMap { Actions = B3270.Action.FieldMark + "()", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.N, KeyboardModifier.Alt), new KeyboardMap { Actions = Constants.Action.MenuBar + "()", Exact = true } },
             { KeyMap<KeyboardMap>.Key(Keys.P, KeyboardModifier.Alt), new KeyboardMap { Actions = Constants.Action.PrintText + "(gdi,dialog)", Exact = true } },
