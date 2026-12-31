@@ -747,9 +747,13 @@ namespace Wx3270
             {
                 var cursor = CursorOffsets(text).First();
                 var isFormatted = !text.StartsWith("un");
-                if (paste.HasTabs)
+                if (paste.HasTabs && !(paste.IsBlock && isFormatted))
                 {
                     this.PasteAt(cursor, paste.ToString(), null, paste.NoMargin, keepCursor, tag);
+                }
+                else if (paste.IsBlock && isNext && cursor == this.pasteEnd && cursor != this.pasteStart)
+                {
+                    this.PasteBlockAgain(paste, isFormatted, keepCursor, tag);
                 }
                 else if (paste.IsBlock)
                 {
@@ -777,20 +781,40 @@ namespace Wx3270
         /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
         private void PasteBlock(PasteText paste, int cursor, bool isFormatted, bool keepCursor, string tag)
         {
-            var image = this.app.ScreenImage;
-            var columns = image.LogicalColumns;
-            var screen = string.Concat(Enumerable.Range(0, image.LogicalRows * columns).Select(i => image.Image[i / columns, i % columns].Text));
+            if (paste.HasTabs)
+            {
+                this.FindFields(cursor, tag, (fields) => this.PasteBlock(paste, cursor, isFormatted, fields, keepCursor, tag));
+            }
+            else
+            {
+                this.PasteBlock(paste, cursor, isFormatted, null, keepCursor, tag);
+            }
+        }
+
+        /// <summary>
+        /// Paste the lines of a block that fit.
+        /// </summary>
+        /// <param name="paste">Text to paste.</param>
+        /// <param name="cursor">Cursor offset.</param>
+        /// <param name="isFormatted">True if the screen has fields.</param>
+        /// <param name="fields">Offsets of the input fields after the cursor, or null if the text has no tabs.</param>
+        /// <param name="keepCursor">True to leave the cursor where it was.</param>
+        /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
+        private void PasteBlock(PasteText paste, int cursor, bool isFormatted, int[] fields, bool keepCursor, string tag)
+        {
+            var columns = this.app.ScreenImage.LogicalColumns;
+            var screen = this.ScreenText();
 
             // Without a margin, most of the lines start on a field attribute, so the end of the screen is the only limit.
             if (!isFormatted || paste.NoMargin)
             {
-                this.PasteAt(cursor, paste.SplitBlock(cursor, columns, screen, null, out PasteText rest), rest, paste.NoMargin, keepCursor, tag);
+                this.PasteAt(cursor, paste.SplitBlock(cursor, columns, screen, null, fields, out PasteText rest), rest, paste.NoMargin, keepCursor, tag);
                 return;
             }
 
             // FieldEnd moves the cursor after the text of an input field, and does nothing elsewhere. If the cursor is already there,
             // it goes back to the same cell from the next one.
-            var cells = paste.GetLineCells(cursor, columns, screen.Length).Where(cell => cell + 1 < screen.Length).ToArray();
+            var cells = paste.GetLineCells(cursor, columns, screen.Length, fields).Where(cell => cell + 1 < screen.Length).Distinct().ToArray();
             var actions = cells.SelectMany(cell => new[] { cell, cell + 1 }).SelectMany(cell => new[]
             {
                 MoveAction(cell, columns),
@@ -801,8 +825,81 @@ namespace Wx3270
             {
                 var ends = CursorOffsets(text);
                 var input = new HashSet<int>(cells.Where((cell, i) => ends[i * 2] != cell || ends[(i * 2) + 1] == cell));
-                this.PasteAt(cursor, paste.SplitBlock(cursor, columns, screen, input, out PasteText rest), rest, false, keepCursor, tag);
+                this.PasteAt(cursor, paste.SplitBlock(cursor, columns, screen, input, fields, out PasteText rest), rest, false, keepCursor, tag);
             });
+        }
+
+        /// <summary>
+        /// Paste the rest of a block when the cursor has not moved since the last time: where the previous part started. If there
+        /// is any text on those rows, such as the previous part, keep the rest instead of overwriting it.
+        /// </summary>
+        /// <param name="paste">Text to paste.</param>
+        /// <param name="isFormatted">True if the screen has fields.</param>
+        /// <param name="keepCursor">True to leave the cursor where it was.</param>
+        /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
+        private void PasteBlockAgain(PasteText paste, bool isFormatted, bool keepCursor, string tag)
+        {
+            var columns = this.app.ScreenImage.LogicalColumns;
+            var margin = this.pasteStart % columns;
+            var last = this.pasteEnd > this.pasteStart ? this.pasteEnd : int.MaxValue;
+            if (this.ScreenText().Where((c, i) => i >= this.pasteStart && i < last && i % columns >= margin).Any(c => c != ' ' && c != '\0'))
+            {
+                this.pasteNext = paste;
+                this.PasteComplete(true, string.Empty, tag);
+                return;
+            }
+
+            this.PasteBlock(paste, this.pasteStart, isFormatted, keepCursor, tag);
+        }
+
+        /// <summary>
+        /// Find the input fields after the cursor. The cursor moves.
+        /// </summary>
+        /// <param name="cursor">Cursor offset.</param>
+        /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
+        /// <param name="next">Next step, which gets the offsets of the fields.</param>
+        private void FindFields(int cursor, string tag, Action<int[]> next)
+        {
+            var columns = this.app.ScreenImage.LogicalColumns;
+            var fields = new List<int>();
+            void Search(int from)
+            {
+                var tabs = Enumerable.Range(0, this.app.ScreenImage.LogicalRows).SelectMany(i => new[]
+                {
+                    new BackEndAction(B3270.Action.Tab),
+                    new BackEndAction(B3270.Action.Query, B3270.Query.Cursor1),
+                });
+                this.PasteStep(new[] { MoveAction(from, columns) }.Concat(tabs), tag, (text) =>
+                {
+                    // After the last field, the cursor goes back to the first one.
+                    foreach (var field in CursorOffsets(text))
+                    {
+                        if (field <= from)
+                        {
+                            next(fields.ToArray());
+                            return;
+                        }
+
+                        fields.Add(field);
+                        from = field;
+                    }
+
+                    Search(from);
+                });
+            }
+
+            Search(cursor);
+        }
+
+        /// <summary>
+        /// Get the text on the screen.
+        /// </summary>
+        /// <returns>One character per cell.</returns>
+        private string ScreenText()
+        {
+            var image = this.app.ScreenImage;
+            var columns = image.LogicalColumns;
+            return string.Concat(Enumerable.Range(0, image.LogicalRows * columns).Select(i => image.Image[i / columns, i % columns].Text));
         }
 
         /// <summary>

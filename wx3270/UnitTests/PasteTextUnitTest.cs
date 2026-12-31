@@ -77,7 +77,7 @@ namespace Wx3270
             Check("1\n2\n\n\n", 13, "1\n2\n", null, "      ", " IIII ", " IIII ", " IIII ");
 
             // No fields.
-            Assert.AreEqual("1\n2\n", new PasteText("1\n2\n3", false).SplitBlock(1, 6, "ABCDEFABCDEF", null, out rest));
+            Assert.AreEqual("1\n2\n", new PasteText("1\n2\n3", false).SplitBlock(1, 6, "ABCDEFABCDEF", null, null, out rest));
         }
 
         /// <summary>
@@ -104,6 +104,23 @@ namespace Wx3270
         }
 
         /// <summary>
+        /// Test a block with tabs, which move to the next field. In an editor, that is on the next row.
+        /// </summary>
+        [TestMethod]
+        public void PasteBlockTabs()
+        {
+            // The margin moves the text from the line command to the data.
+            Check("1\n\t2\n3\n4", 4, "1\n\t2\n", "3\n4", " II II", " II II", " II II");
+            Check("1\n\t2\n\t3\n4", 4, "1\n\t2\n", "\t3\n4", " II II", " II II", " II II", " II II", " *END*");
+            Check("1\n\n\t2", 4, "1\n\n", "\t2", " II II", " II II");
+
+            // Several fields on a row, and a tab after the last one.
+            Check("1\t2\n3\t4", 1, "1\t2\n3\t4", null, " I I  ", " I I  ");
+            Check("1\t2\n3\t4", 1, "1\t2\n3", "\t4", " I I  ", " I    ");
+            Check("1\t2\t3\n4", 1, "1\t2", "\t3\n4", " I I  ");
+        }
+
+        /// <summary>
         /// Paste a block on a picture of the screen.
         /// </summary>
         /// <param name="text">Text to paste.</param>
@@ -116,8 +133,9 @@ namespace Wx3270
         {
             var screen = string.Concat(rows);
             var paste = new PasteText(text, false);
-            var input = new HashSet<int>(paste.GetLineCells(cursor, rows[0].Length, screen.Length).Where(cell => screen[cell] == 'I'));
-            Assert.AreEqual(fits, paste.SplitBlock(cursor, rows[0].Length, screen, input, out PasteText rest));
+            var fields = Enumerable.Range(cursor + 1, screen.Length - cursor - 1).Where(cell => screen[cell] == 'I' && screen[cell - 1] != 'I').ToArray();
+            var input = new HashSet<int>(paste.GetLineCells(cursor, rows[0].Length, screen.Length, fields).Where(cell => screen[cell] == 'I'));
+            Assert.AreEqual(fits, paste.SplitBlock(cursor, rows[0].Length, screen, input, fields, out PasteText rest));
             Assert.AreEqual(left, rest?.ToString());
             return rest;
         }
