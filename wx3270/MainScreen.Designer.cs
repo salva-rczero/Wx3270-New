@@ -163,6 +163,7 @@
             this.copyToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
             this.pasteToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
             this.pasteNoMarginToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
+            this.pasteKeepCursorToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.pasteNextToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.cutToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.actionsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -1714,6 +1715,7 @@
             this.copyToolStripMenuItem1,
             this.pasteToolStripMenuItem1,
             this.pasteNoMarginToolStripMenuItem1,
+            this.pasteKeepCursorToolStripMenuItem,
             this.pasteNextToolStripMenuItem,
             this.cutToolStripMenuItem});
             this.editToolStripMenuItem.Name = "editToolStripMenuItem";
@@ -1743,6 +1745,14 @@
             this.pasteNoMarginToolStripMenuItem1.Tag = "PasteNoMargin";
             this.pasteNoMarginToolStripMenuItem1.Text = "Paste without margin";
             this.pasteNoMarginToolStripMenuItem1.Click += new System.EventHandler(this.ScreenBoxContextClick);
+            // 
+            // pasteKeepCursorToolStripMenuItem
+            // 
+            this.pasteKeepCursorToolStripMenuItem.Name = "pasteKeepCursorToolStripMenuItem";
+            this.pasteKeepCursorToolStripMenuItem.Size = new System.Drawing.Size(231, 26);
+            this.pasteKeepCursorToolStripMenuItem.Tag = "PasteKeepCursor";
+            this.pasteKeepCursorToolStripMenuItem.Text = "Paste and keep cursor";
+            this.pasteKeepCursorToolStripMenuItem.Click += new System.EventHandler(this.ScreenBoxContextClick);
             // 
             // pasteNextToolStripMenuItem
             // 
@@ -2609,6 +2619,7 @@
         private System.Windows.Forms.FlowLayoutPanel timeFlowLayoutPanel;
         private UnpaddedLabel oiaTimingNative;
         private System.Windows.Forms.ToolStripMenuItem pasteNoMarginToolStripMenuItem1;
+        private System.Windows.Forms.ToolStripMenuItem pasteKeepCursorToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem pasteNextToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem aboutWx3270ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem aboutWx3270ToolStripMenuItem1;
