@@ -4,11 +4,9 @@
 
 namespace Wx3270
 {
-    using System;
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
-    using System.Text;
     using System.Text.RegularExpressions;
 
     /// <summary>
@@ -20,11 +18,6 @@ namespace Wx3270
     /// </remarks>
     public class PasteText
     {
-        /// <summary>
-        /// Cell with a field attribute, or anything else that is not a character.
-        /// </summary>
-        private const char Attribute = '\0';
-
         /// <summary>
         /// The text.
         /// </summary>
@@ -64,120 +57,170 @@ namespace Wx3270
         public bool IsBlock { get; }
 
         /// <summary>
-        /// Get the cells of the screen, to know where text can be pasted.
+        /// Gets a value indicating whether the text has tabs, which move to the next field, so it is meant for several fields.
         /// </summary>
-        /// <param name="buffer">Output of ReadBuffer(Ascii).</param>
-        /// <returns>For each cell, null if it accepts input, NUL for a field attribute, or else the protected character.</returns>
-        public static char?[] GetCells(string buffer)
-        {
-            // There is one item per cell, plus the character attributes.
-            var items = buffer.Split(new[] { ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Where(item => !item.StartsWith("SA(")).ToArray();
-            var fields = items.Select(item => Regex.Match(item, @"^SFE?\((?:.*,)?c0=([0-9a-f]{2})")).ToArray();
+        public bool HasTabs => this.text.Contains('\t');
 
-            // The last field continues at the top of the screen.
-            var lastField = fields.LastOrDefault(field => field.Success);
-            var isProtected = lastField != null && IsProtected(lastField);
-            var cells = new char?[items.Length];
-            for (var i = 0; i < items.Length; i++)
+        /// <summary>
+        /// Find the end of the input field that contains the cursor.
+        /// </summary>
+        /// <param name="field">Output of ReadBuffer(Ascii,Field).</param>
+        /// <param name="end">Returned offset of the first cell after the field. If the field wraps, it can be before the cursor.</param>
+        /// <returns>True if the cursor is in an input field.</returns>
+        public static bool TryGetFieldEnd(string field, out int end)
+        {
+            end = 0;
+            var match = Regex.Match(field, @"StartOffset: (\d+)\s+Cursor1: .*\s+CursorOffset: (\d+)\s+Contents: SFE?\((?:[^)]*,)?c0=([0-9a-f]{2})[^)]*\)(.*)");
+            if (!match.Success ||
+                match.Groups[1].Value == match.Groups[2].Value ||
+                (int.Parse(match.Groups[3].Value, NumberStyles.HexNumber) & 0x20) != 0)
             {
-                if (fields[i].Success)
-                {
-                    isProtected = IsProtected(fields[i]);
-                    cells[i] = Attribute;
-                }
-                else if (isProtected)
-                {
-                    cells[i] = Decode(items[i]);
-                }
+                return false;
             }
 
-            return cells;
+            // There is one item per cell, plus the character attributes.
+            var cells = match.Groups[4].Value.Split(' ').Count(item => item.Trim().Length != 0 && !item.StartsWith("SA("));
+            end = int.Parse(match.Groups[1].Value) + 1 + cells;
+            return true;
+        }
+
+        /// <inheritdoc />
+        public override string ToString()
+        {
+            return this.text;
         }
 
         /// <summary>
-        /// Split the text into the part that fits and the rest.
+        /// Get the offset of the last character of a single line.
         /// </summary>
         /// <param name="cursor">Cursor offset.</param>
         /// <param name="columns">Number of columns on the screen.</param>
-        /// <param name="cells">Cells of the screen, from <see cref="GetCells"/>.</param>
+        /// <returns>Offset, which can be past the end of the screen.</returns>
+        public int GetLastCell(int cursor, int columns)
+        {
+            return this.GetCells(cursor, columns).Select(cell => cell.Offset).DefaultIfEmpty(cursor).Last();
+        }
+
+        /// <summary>
+        /// Get the cells that decide whether the lines of a block fit: where each line starts, and its first character that is not blank.
+        /// </summary>
+        /// <param name="cursor">Cursor offset.</param>
+        /// <param name="columns">Number of columns on the screen.</param>
+        /// <param name="size">Number of cells on the screen.</param>
+        /// <returns>Offsets.</returns>
+        public IEnumerable<int> GetLineCells(int cursor, int columns, int size)
+        {
+            var isStart = true;
+            var isBlank = true;
+            foreach (var cell in this.GetCells(cursor, columns).TakeWhile(cell => cell.Offset < size))
+            {
+                var c = this.text[cell.Index];
+                if (isStart || (isBlank && c != ' ' && c != '\n'))
+                {
+                    yield return cell.Offset;
+                }
+
+                isStart = c == '\n';
+                isBlank = isStart || (isBlank && c == ' ');
+            }
+        }
+
+        /// <summary>
+        /// Split a single line into the part that fits and the rest.
+        /// </summary>
+        /// <param name="cursor">Cursor offset.</param>
+        /// <param name="columns">Number of columns on the screen.</param>
+        /// <param name="size">Number of cells on the screen.</param>
+        /// <param name="fieldEnd">Offset of the first cell after the field, or null if the end of the screen is the only limit.</param>
         /// <param name="rest">Returned rest of the text, or null if all of it fits.</param>
         /// <returns>Text that fits.</returns>
-        public string Split(int cursor, int columns, char?[] cells, out PasteText rest)
+        public string SplitLine(int cursor, int columns, int size, int? fieldEnd, out PasteText rest)
         {
-            // A tab moves to the next field, so text with tabs is meant for several fields.
-            var count = this.text.Contains('\t') ? this.text.Length : this.CountFitting(cursor, columns, cells);
+            var limit = size;
+            if (fieldEnd.HasValue)
+            {
+                // The last field on the screen can continue at the top.
+                var end = fieldEnd.Value > size && cursor < fieldEnd.Value - size ? fieldEnd.Value - size : fieldEnd.Value;
+                limit = end < size ? end : size;
+            }
+
+            return this.SplitAt(this.GetCells(cursor, columns).TakeWhile(cell => cell.Offset < limit).Select(cell => cell.Index + 1).LastOrDefault(), out rest);
+        }
+
+        /// <summary>
+        /// Split a block into the lines that fit and the rest.
+        /// </summary>
+        /// <param name="cursor">Cursor offset.</param>
+        /// <param name="columns">Number of columns on the screen.</param>
+        /// <param name="screen">Text on the screen, with a blank or a null for each empty cell.</param>
+        /// <param name="input">Which of the cells returned by <see cref="GetLineCells"/> accept input, or null if all of the screen does.</param>
+        /// <param name="rest">Returned rest of the text, or null if all of it fits.</param>
+        /// <returns>Text that fits.</returns>
+        public string SplitBlock(int cursor, int columns, string screen, ISet<int> input, out PasteText rest)
+        {
+            var fits = 0;
+            var isStart = true;
+
+            // True if the line starts in an input field. False if it has the same text as the screen, so it does not matter.
+            bool? lineFits = null;
+            foreach (var cell in this.GetCells(cursor, columns))
+            {
+                var c = this.text[cell.Index];
+                if (cell.Offset >= screen.Length && (isStart || c != '\n'))
+                {
+                    return this.SplitAt(lineFits == true ? cell.Index : fits, out rest);
+                }
+
+                if (lineFits == null && (c != '\n' || isStart))
+                {
+                    if (input == null || input.Contains(cell.Offset))
+                    {
+                        lineFits = true;
+                    }
+                    else if (c != '\n' && char.ToUpperInvariant(c) != char.ToUpperInvariant(screen[cell.Offset] == '\0' ? ' ' : screen[cell.Offset]))
+                    {
+                        return this.SplitAt(fits, out rest);
+                    }
+                    else if (c != ' ')
+                    {
+                        lineFits = false;
+                    }
+                }
+
+                isStart = c == '\n';
+                if (isStart)
+                {
+                    fits = lineFits == true ? cell.Index + 1 : fits;
+                    lineFits = null;
+                }
+            }
+
+            return this.SplitAt(this.text.Length, out rest);
+        }
+
+        /// <summary>
+        /// Split the text.
+        /// </summary>
+        /// <param name="count">Number of characters that fit.</param>
+        /// <param name="rest">Returned rest of the text, or null if there is nothing left.</param>
+        /// <returns>Text that fits.</returns>
+        private string SplitAt(int count, out PasteText rest)
+        {
             var remaining = this.text.Substring(count);
             rest = remaining.Trim('\r', '\n').Length != 0 ? new PasteText(remaining, this.NoMargin, this.IsBlock) : null;
             return this.text.Substring(0, count);
         }
 
         /// <summary>
-        /// Test a field attribute for being protected.
-        /// </summary>
-        /// <param name="field">Match for the field attribute.</param>
-        /// <returns>True if the field is protected.</returns>
-        private static bool IsProtected(Match field)
-        {
-            return (int.Parse(field.Groups[1].Value, NumberStyles.HexNumber) & 0x20) != 0;
-        }
-
-        /// <summary>
-        /// Decode the character in a cell.
-        /// </summary>
-        /// <param name="item">UTF-8 character in hexadecimal, or a dash for the right half of a DBCS character.</param>
-        /// <returns>Decoded character. A null is displayed as a blank.</returns>
-        private static char Decode(string item)
-        {
-            if (!Regex.IsMatch(item, "^([0-9a-f]{2})+$"))
-            {
-                return Attribute;
-            }
-
-            var bytes = Enumerable.Range(0, item.Length / 2).Select(i => byte.Parse(item.Substring(i * 2, 2), NumberStyles.HexNumber)).ToArray();
-            return bytes[0] == 0 ? ' ' : Encoding.UTF8.GetString(bytes)[0];
-        }
-
-        /// <summary>
-        /// Test a character for being accepted by a cell.
-        /// </summary>
-        /// <param name="c">Character.</param>
-        /// <param name="cell">Cell.</param>
-        /// <returns>True if it is accepted, false if it is lost, null if it makes no difference.</returns>
-        private static bool? Fits(char c, char? cell)
-        {
-            if (cell == null)
-            {
-                return true;
-            }
-
-            return cell == Attribute || cell == c ? (bool?)null : false;
-        }
-
-        /// <summary>
-        /// Count the characters that fit, following the cursor in the same way that the emulator moves it.
+        /// Get the cell for each character, following the cursor in the same way that the emulator moves it.
         /// </summary>
         /// <param name="cursor">Cursor offset.</param>
         /// <param name="columns">Number of columns on the screen.</param>
-        /// <param name="cells">Cells of the screen.</param>
-        /// <returns>Number of characters.</returns>
-        private int CountFitting(int cursor, int columns, char?[] cells)
+        /// <returns>Index of each character and offset of its cell, which can be past the end of the screen.</returns>
+        private IEnumerable<(int Index, int Offset)> GetCells(int cursor, int columns)
         {
-            // A single line that starts in an input field stops at the end of it. The end of the screen is always a limit.
-            var limit = !this.IsBlock && cells[cursor] == null ? Array.FindIndex(cells, cursor, cell => cell != null) : -1;
-            if (limit < 0)
-            {
-                limit = cells.Length;
-            }
-
             var margin = this.NoMargin ? 0 : cursor % columns;
             var wrapped = false;
-            var lineStart = true;
-
-            // True if the line starts in an input field, false if it starts on different protected text, null if not known yet.
-            bool? lineFits = null;
-
-            // Number of characters up to the last line that fits.
-            var fits = 0;
             for (var i = 0; i < this.text.Length; i++)
             {
                 var c = this.text[i];
@@ -191,28 +234,12 @@ namespace Wx3270
                     cursor += margin - (cursor % columns);
                 }
 
-                if (cursor >= limit && !(c == '\n' && wrapped))
-                {
-                    return this.IsBlock && lineFits != true ? fits : i;
-                }
-
+                yield return (i, cursor);
                 if (c != '\n')
                 {
-                    lineFits = lineFits ?? Fits(c, cells[cursor]);
-                    if (this.IsBlock && lineFits == false)
-                    {
-                        return fits;
-                    }
-
-                    lineStart = false;
                     cursor++;
                     wrapped = cursor % columns == 0;
                     continue;
-                }
-
-                if (lineFits == true || (lineStart && cells[cursor] == null))
-                {
-                    fits = i + 1;
                 }
 
                 // A new line does nothing if the text has just wrapped to the next row.
@@ -222,11 +249,7 @@ namespace Wx3270
                 }
 
                 wrapped = false;
-                lineStart = true;
-                lineFits = null;
             }
-
-            return this.text.Length;
         }
     }
 }
