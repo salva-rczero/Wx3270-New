@@ -62,7 +62,6 @@ namespace Wx3270
             { ChangeKeyword.PrinterSavePath, "printer save path" },
             { ChangeKeyword.MenuBar, "hide menu bar" },
             { ChangeKeyword.UpshiftCaps, "Upshift Caps Lock behavior" },
-            { ChangeKeyword.PasteMovesCursor, "move the cursor when pasting" },
         };
 
         /// <summary>
@@ -1378,11 +1377,6 @@ namespace Wx3270
             /// Upshift Caps Lock behavior.
             /// </summary>
             public const string UpshiftCaps = "upshiftCaps";
-
-            /// <summary>
-            /// Move the cursor when pasting.
-            /// </summary>
-            public const string PasteMovesCursor = "PasteMovesCursor";
         }
 
         /// <summary>

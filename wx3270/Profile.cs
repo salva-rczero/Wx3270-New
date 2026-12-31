@@ -487,12 +487,6 @@ namespace Wx3270
         public bool MenuBar { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets a value indicating whether pasting leaves the cursor after the pasted text.
-        /// </summary>
-        [JsonProperty]
-        public bool PasteMovesCursor { get; set; } = true;
-
-        /// <summary>
         /// Should-serialize method for the <see cref="Oversize"/> field.
         /// </summary>
         /// <returns>True if it should be serialized.</returns>

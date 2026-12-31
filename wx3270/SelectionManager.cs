@@ -227,7 +227,7 @@ namespace Wx3270
         }
 
         /// <inheritdoc />
-        public PassthruResult Paste(out string result, bool noMargin = false, string tag = null)
+        public PassthruResult Paste(out string result, bool noMargin = false, bool keepCursor = false, string tag = null)
         {
             result = string.Empty;
 
@@ -257,7 +257,7 @@ namespace Wx3270
 
             Trace.Line(Trace.Type.Clipboard, "Paste: got {0}", data);
             var paste = PasteAction(data, noMargin);
-            if (this.app.ProfileManager.Current.PasteMovesCursor || !this.CanModify3270)
+            if (!keepCursor || !this.CanModify3270)
             {
                 this.app.BackEnd.RunAction(paste, ErrorBox.Completion(I18n.Get(Title.Paste)));
                 return PassthruResult.Success;
@@ -977,28 +977,27 @@ namespace Wx3270
         {
             result = string.Empty;
             var noMargin = false;
+            var keepCursor = false;
 
             // Validate the arguments.
-            if (arguments.Any())
+            foreach (var argument in arguments)
             {
-                if (arguments.First().Equals(B3270.PasteStringOption.NoMargin, StringComparison.OrdinalIgnoreCase))
+                if (argument.Equals(B3270.PasteStringOption.NoMargin, StringComparison.OrdinalIgnoreCase))
                 {
                     noMargin = true;
                 }
+                else if (argument.Equals(Constants.Misc.KeepCursor, StringComparison.OrdinalIgnoreCase))
+                {
+                    keepCursor = true;
+                }
                 else
                 {
-                    result = "Usage: " + Constants.Action.Paste + "([" + B3270.PasteStringOption.NoMargin + "])";
-                    return PassthruResult.Failure;
-                }
-
-                if (arguments.Count() > 1)
-                {
-                    result = Constants.Action.Paste + " takes 0 or 1 argument";
+                    result = "Usage: " + Constants.Action.Paste + "([" + B3270.PasteStringOption.NoMargin + "][," + Constants.Misc.KeepCursor + "])";
                     return PassthruResult.Failure;
                 }
             }
 
-            return this.Paste(out result, noMargin, tag);
+            return this.Paste(out result, noMargin, keepCursor, tag);
         }
 
         /// <summary>

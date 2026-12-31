@@ -429,6 +429,11 @@ THIS SOFTWARE IS PROVIDED BY PAUL MATTES ""AS IS"" AND ANY EXPRESS OR IMPLIED WA
         public class Misc
         {
             /// <summary>
+            /// Argument for the Paste action, to leave the cursor where it was.
+            /// </summary>
+            public const string KeepCursor = "KeepCursor";
+
+            /// <summary>
             /// Registry key.
             /// </summary>
             public const string RegistryKey = @"Software\x3270\wx3270";
