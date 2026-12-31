@@ -4,6 +4,7 @@
 
 namespace Wx3270
 {
+    using System.Collections.Generic;
     using System.Linq;
     using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -14,17 +15,15 @@ namespace Wx3270
     public class PasteTextUnitTest
     {
         /// <summary>
-        /// Test getting the cells of the screen.
+        /// Test finding the end of a field.
         /// </summary>
         [TestMethod]
-        public void PasteCells()
+        public void PasteFieldEnd()
         {
-            // Extended and character attributes, and a last field that continues at the top of the screen.
-            Assert.AreEqual("II. A.II", Cells("00 41 SF(c0=e0)\n00 41 SFE(41=f0,c0=c0,42=f2) SA(42=f1) c3b1 SA(42=00) -"));
-            Assert.AreEqual(" A.I.A  ", Cells("00 41 SF(c0=c0)\n00 SF(c0=e0) 41 00 00"));
-
-            // No fields.
-            Assert.AreEqual("III", Cells("00 41 00"));
+            Assert.AreEqual(172, FieldEnd(169, "SF(c0=c0) 00 41 00"));
+            Assert.AreEqual(172, FieldEnd(169, "SFE(41=f0,c0=c0) SA(42=f1) 41 c3b1 SA(42=00) -"));
+            Assert.IsNull(FieldEnd(169, "SF(c0=e0) 00 41 00"));
+            Assert.IsNull(FieldEnd(168, "SF(c0=c0) 00 41 00"));
         }
 
         /// <summary>
@@ -33,25 +32,25 @@ namespace Wx3270
         [TestMethod]
         public void PasteSingleLine()
         {
-            // Two fields with 3 cells and one with 2 rows, on a screen with 6 columns.
-            var cells = Picture(".III--", ".III--", "--.III", "III.--", "---.II", "IIIIII");
-
             // Everything fits. A trailing end of line does not count.
-            Assert.AreEqual("ABC", new PasteText("ABC\r\n", false).Split(1, 6, cells, out PasteText rest));
+            Assert.AreEqual("ABC", new PasteText("ABC\r\n", false).SplitLine(10, 80, 1920, 13, out PasteText rest));
             Assert.IsNull(rest);
+            Assert.AreEqual(12, new PasteText("ABC\r\n", false).GetLastCell(10, 80));
 
-            // Several fields.
-            Assert.AreEqual("ABC", new PasteText("ABCDEFG", false).Split(1, 6, cells, out rest));
-            Assert.AreEqual("DEF", rest.Split(7, 6, cells, out rest));
-            Assert.AreEqual("G", rest.Split(15, 6, cells, out rest));
+            // Three fields.
+            Assert.AreEqual("ABC", new PasteText("ABCDEFG", false).SplitLine(10, 80, 1920, 13, out rest));
+            Assert.AreEqual("DEF", rest.SplitLine(90, 80, 1920, 93, out rest));
+            Assert.AreEqual("G", rest.SplitLine(170, 80, 1920, 173, out rest));
             Assert.IsNull(rest);
 
             // A field with two rows, with and without a margin.
-            Assert.AreEqual("ABC", new PasteText("ABCDEFG", false).Split(15, 6, cells, out rest));
-            Assert.AreEqual("ABCDEF", new PasteText("ABCDEFG", true).Split(15, 6, cells, out rest));
+            Assert.AreEqual("ABCD", new PasteText("ABCDEFG", false).SplitLine(78, 80, 1920, 160, out rest));
+            Assert.AreEqual("ABCDEFG", new PasteText("ABCDEFG", true).SplitLine(78, 80, 1920, 160, out rest));
 
-            // The end of the screen.
-            Assert.AreEqual("ABCDEF", new PasteText("ABCDEFG", false).Split(30, 6, cells, out rest));
+            // A field that wraps from the end of the screen to the top, and no fields.
+            Assert.AreEqual("AB", new PasteText("ABC", false).SplitLine(1918, 80, 1920, 1925, out rest));
+            Assert.AreEqual("AB", new PasteText("ABC", false).SplitLine(3, 80, 1920, 1925, out rest));
+            Assert.AreEqual("AB", new PasteText("ABC", false).SplitLine(1918, 80, 1920, null, out rest));
         }
 
         /// <summary>
@@ -61,18 +60,24 @@ namespace Wx3270
         public void PasteBlock()
         {
             // Two of four lines fit, at the bottom of the screen.
-            var cells = Picture("......", ".IIII.", ".IIII.", ".IIII.");
-            Assert.AreEqual("1\r\n2\r\n", new PasteText("1\r\n2\r\n3\r\n4", false).Split(13, 6, cells, out PasteText rest));
-            Assert.AreEqual("3\r\n4", rest.Split(7, 6, cells, out rest));
-            Assert.IsNull(rest);
+            Check("1\r\n2\r\n3\r\n4", 13, "1\r\n2\r\n", "3\r\n4", "      ", " IIII ", " IIII ", " IIII ");
+            Check("3\r\n4", 7, "3\r\n4", null, "      ", " IIII ", " IIII ", " IIII ");
 
-            // The last line of a block is still a block. Blank lines are not lost.
-            Assert.AreEqual("1\n", new PasteText("1\n\n2", false).Split(19, 6, cells, out rest));
+            // Blank lines are not lost. The last line of a block is still a block.
+            var rest = Check("1\n\n2", 19, "1\n", "\n2", "      ", " IIII ", " IIII ", " IIII ");
             Assert.IsTrue(rest.IsBlock);
-            Assert.AreEqual("\n2", rest.Split(7, 6, cells, out _));
 
             // Lines that exactly fill the row do not skip the next one.
-            Assert.AreEqual("ABCDE\nFGHIJ\n", new PasteText("ABCDE\nFGHIJ\nK", false).Split(13, 6, cells, out rest));
+            Check("ABCDE\nFGHIJ\nK", 13, "ABCDE\nFGHIJ\n", "K", "      ", " IIII ", " IIIII", " IIIII");
+
+            // A line that continues past the end of the screen.
+            Check("1\nABCDEFG", 13, "1\nABCDE", "FG", "      ", " IIIII", " IIIII", " IIIII");
+
+            // Only blank lines are left.
+            Check("1\n2\n\n\n", 13, "1\n2\n", null, "      ", " IIII ", " IIII ", " IIII ");
+
+            // No fields.
+            Assert.AreEqual("1\n2\n", new PasteText("1\n2\n3", false).SplitBlock(1, 6, "ABCDEFABCDEF", null, out rest));
         }
 
         /// <summary>
@@ -81,65 +86,52 @@ namespace Wx3270
         [TestMethod]
         public void PasteBlockProtected()
         {
-            // The last two rows are protected.
-            var cells = Picture(".IIII.", ".IIII.", ".-----", "------");
-            Assert.AreEqual("1\n2\n", new PasteText("1\n2\n3\n4\n5", false).Split(1, 6, cells, out PasteText rest));
-            Assert.AreEqual("3\n4\n", rest.Split(1, 6, cells, out rest));
-            Assert.AreEqual("5", rest.Split(1, 6, cells, out rest));
-            Assert.IsNull(rest);
+            Check("1\n2\n3\n4\n5", 1, "1\n2\n", "3\n4\n5", " IIII ", " IIII ", " *END*", "      ");
 
-            // An input field below the protected lines, such as a command line, does not count.
-            cells = Picture(".IIII.", ".*END*", "      ", ".=>.II");
-            Assert.AreEqual("1\n", new PasteText("1\n  2\n3 4 5\n6 7 8", false).Split(1, 6, cells, out rest));
-            Assert.AreEqual("  2\n3 4 5\n6 7 8", rest.Split(1, 6, Picture("IIIIII", "IIIIII", "IIIIII"), out _));
+            // An input field below the protected lines, such as a command line, does not count. Neither if the line is indented.
+            Check("1\n  2\n3 4 5\n6 7 8", 1, "1\n", "  2\n3 4 5\n6 7 8", " IIII ", " *END*", "      ", " => II");
+            Check("1\n   8", 1, "1\n", "   8", " IIII ", " => II");
 
             // A copy of the screen has the same protected text, so it is pasted as a whole.
-            cells = Picture(".A:.II", ".B:...", "      ", ".C:.II");
-            Assert.AreEqual(" A: 12\n B:\n\n C: 34", new PasteText(" A: 12\n B:\n\n C: 34", false).Split(0, 6, cells, out rest));
-            Assert.IsNull(rest);
+            Check(" A: 12\n B:\n\n C: 34", 0, " A: 12\n B:\n\n C: 34", null, " A: II", " B:   ", "      ", " C: II");
+            Check(" X\n    12", 0, " X\n    12", null, " x    ", "    II");
 
             // Blank lines on protected rows are not lost.
-            cells = Picture(".IIII.", "      ", "*END* ");
-            Assert.AreEqual("1\n", new PasteText("1\n\n3", false).Split(1, 6, cells, out rest));
-            Assert.AreEqual("\n3", rest.Split(1, 6, Picture("IIIIII", "IIIIII"), out _));
+            Check("1\n\n3", 1, "1\n", "\n3", " IIII ", "      ", " *END*");
 
             // Nothing fits.
-            Assert.AreEqual(string.Empty, new PasteText("1\n2", false).Split(13, 6, cells, out rest));
-            Assert.AreEqual("1\n2", rest.Split(1, 6, Picture("IIIIII", "IIIIII"), out _));
-
-            // Only blank lines are left.
-            new PasteText("1\n\n\n", false).Split(1, 6, cells, out rest);
-            Assert.IsNull(rest);
+            Check("1\n2", 7, string.Empty, "1\n2", " IIII ", "      ", " *END*");
         }
 
         /// <summary>
-        /// Test text with tabs, which the emulator distributes across fields.
+        /// Paste a block on a picture of the screen.
         /// </summary>
-        [TestMethod]
-        public void PasteTabs()
+        /// <param name="text">Text to paste.</param>
+        /// <param name="cursor">Cursor offset.</param>
+        /// <param name="fits">Text that is expected to fit.</param>
+        /// <param name="left">Text that is expected to be left, or null.</param>
+        /// <param name="rows">Rows of the screen, with an I for each cell that accepts input.</param>
+        /// <returns>Rest of the text.</returns>
+        private static PasteText Check(string text, int cursor, string fits, string left, params string[] rows)
         {
-            Assert.AreEqual("ABCDEF\tG", new PasteText("ABCDEF\tG", false).Split(1, 6, Picture(".III.I"), out PasteText rest));
-            Assert.IsNull(rest);
+            var screen = string.Concat(rows);
+            var paste = new PasteText(text, false);
+            var input = new HashSet<int>(paste.GetLineCells(cursor, rows[0].Length, screen.Length).Where(cell => screen[cell] == 'I'));
+            Assert.AreEqual(fits, paste.SplitBlock(cursor, rows[0].Length, screen, input, out PasteText rest));
+            Assert.AreEqual(left, rest?.ToString());
+            return rest;
         }
 
         /// <summary>
-        /// Convert a picture of the screen to cells.
+        /// Get the end of a field.
         /// </summary>
-        /// <param name="rows">Rows, with an I for each cell that accepts input and a dot for each field attribute.</param>
-        /// <returns>Cells.</returns>
-        private static char?[] Picture(params string[] rows)
+        /// <param name="cursor">Cursor offset.</param>
+        /// <param name="contents">Field contents.</param>
+        /// <returns>End of the field, or null.</returns>
+        private static int? FieldEnd(int cursor, string contents)
         {
-            return string.Concat(rows).Select(c => c == 'I' ? (char?)null : c == '.' ? '\0' : c).ToArray();
-        }
-
-        /// <summary>
-        /// Get a picture of the cells of the screen.
-        /// </summary>
-        /// <param name="buffer">Output of ReadBuffer(Ascii).</param>
-        /// <returns>Picture, in the same format.</returns>
-        private static string Cells(string buffer)
-        {
-            return string.Concat(PasteText.GetCells(buffer).Select(c => c == null ? 'I' : c == '\0' ? '.' : c));
+            var field = $"Start1: 3 9\nStartOffset: 168\nCursor1: 3 10\nCursorOffset: {cursor}\nContents: {contents}";
+            return PasteText.TryGetFieldEnd(field, out int end) ? end : (int?)null;
         }
     }
 }

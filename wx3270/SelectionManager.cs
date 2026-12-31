@@ -132,6 +132,16 @@ namespace Wx3270
         private PasteText pasteNext;
 
         /// <summary>
+        /// Offset of the cell where the last paste started.
+        /// </summary>
+        private int pasteStart;
+
+        /// <summary>
+        /// Offset of the cell where the last paste left the cursor.
+        /// </summary>
+        private int pasteEnd;
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="SelectionManager"/> class.
         /// </summary>
         /// <param name="app">Application context.</param>
@@ -636,6 +646,27 @@ namespace Wx3270
         }
 
         /// <summary>
+        /// Construct the action to move the cursor.
+        /// </summary>
+        /// <param name="offset">Cell offset.</param>
+        /// <param name="columns">Number of columns on the screen.</param>
+        /// <returns>Move action.</returns>
+        private static BackEndAction MoveAction(int offset, int columns)
+        {
+            return new BackEndAction(B3270.Action.MoveCursor1, (offset / columns) + 1, (offset % columns) + 1);
+        }
+
+        /// <summary>
+        /// Get the cursor positions from the output of one or more queries.
+        /// </summary>
+        /// <param name="text">Output text.</param>
+        /// <returns>Cursor offsets.</returns>
+        private static int[] CursorOffsets(string text)
+        {
+            return Regex.Matches(text ?? string.Empty, @"row \d+ column \d+ offset (\d+)").Cast<Match>().Select(m => int.Parse(m.Groups[1].Value)).ToArray();
+        }
+
+        /// <summary>
         /// Unselect everything.
         /// </summary>
         /// <returns>True if anything was selected.</returns>
@@ -648,6 +679,29 @@ namespace Wx3270
         }
 
         /// <summary>
+        /// Run actions as a step of a paste. If they fail, the paste fails.
+        /// </summary>
+        /// <param name="actions">Actions to run.</param>
+        /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
+        /// <param name="next">Next step, which gets the output of the actions.</param>
+        private void PasteStep(IEnumerable<BackEndAction> actions, string tag, Action<string> next)
+        {
+            this.app.BackEnd.RunActions(
+                actions,
+                (cookie, success, text, misc) =>
+                {
+                    if (success)
+                    {
+                        next(text ?? string.Empty);
+                    }
+                    else
+                    {
+                        this.PasteComplete(false, text, tag);
+                    }
+                });
+        }
+
+        /// <summary>
         /// Paste as much text as fits, and keep the rest for the next time.
         /// </summary>
         /// <param name="paste">Text to paste.</param>
@@ -655,73 +709,244 @@ namespace Wx3270
         /// <param name="keepCursor">True to leave the cursor where it was.</param>
         /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
         /// <returns>Pass-through result.</returns>
+        /// <remarks>
+        /// The emulator is asked for the cursor and the fields, because the UI does not know about fields. The answers have to be
+        /// short: it takes the emulator hundreds of milliseconds to send the contents of a large screen.
+        /// </remarks>
         private PassthruResult PasteFitting(PasteText paste, bool isNext, bool keepCursor, string tag)
         {
             // An auto-repeating key must not paste the same text twice.
             this.pasteNext = null;
 
-            // Ask the emulator for the cursor position and the fields, because the UI's copy might not be up to date.
-            this.app.BackEnd.RunAction(
+            var query = new[]
+            {
+                new BackEndAction(B3270.Action.Query, B3270.Query.Formatted),
                 new BackEndAction(B3270.Action.Query, B3270.Query.Cursor1),
-                (cookie, success, text, misc) =>
+            };
+            this.PasteStep(query, tag, (text) =>
+            {
+                var cursor = CursorOffsets(text).First();
+                var isFormatted = !text.StartsWith("un");
+                if (paste.HasTabs)
                 {
-                    var cursor = Regex.Match(text ?? string.Empty, @"row (\d+) column (\d+) offset (\d+)");
-                    if (!success || !cursor.Success)
-                    {
-                        this.PasteComplete(false, text, tag);
-                        return;
-                    }
-
-                    this.app.BackEnd.RunAction(
-                        new BackEndAction(B3270.Action.ReadBuffer, "Ascii"),
-                        (cookie2, success2, buffer, misc2) =>
-                        {
-                            if (!success2)
-                            {
-                                this.PasteComplete(false, buffer, tag);
-                                return;
-                            }
-
-                            this.PasteUpTo(paste, isNext, cursor, PasteText.GetCells(buffer), keepCursor, tag);
-                        });
-                });
+                    this.PasteAt(cursor, paste.ToString(), null, paste.NoMargin, keepCursor, tag);
+                }
+                else if (paste.IsBlock)
+                {
+                    this.PasteBlock(paste, cursor, isFormatted, keepCursor, tag);
+                }
+                else if (isNext && isFormatted && cursor == this.pasteEnd)
+                {
+                    this.PasteLineBelow(paste, cursor, keepCursor, tag);
+                }
+                else
+                {
+                    this.PasteLine(paste, cursor, isFormatted, isNext, keepCursor, tag);
+                }
+            });
             return tag != null ? PassthruResult.Pending : PassthruResult.Success;
         }
 
         /// <summary>
-        /// Paste the text that fits in the input fields.
+        /// Paste the lines of a block that fit.
         /// </summary>
         /// <param name="paste">Text to paste.</param>
-        /// <param name="isNext">True if this is the rest of a previous paste.</param>
-        /// <param name="cursor">Cursor position: row, column and offset.</param>
-        /// <param name="cells">Cells of the screen.</param>
+        /// <param name="cursor">Cursor offset.</param>
+        /// <param name="isFormatted">True if the screen has fields.</param>
         /// <param name="keepCursor">True to leave the cursor where it was.</param>
         /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
-        private void PasteUpTo(PasteText paste, bool isNext, Match cursor, char?[] cells, bool keepCursor, string tag)
+        private void PasteBlock(PasteText paste, int cursor, bool isFormatted, bool keepCursor, string tag)
         {
-            var offset = int.Parse(cursor.Groups[3].Value);
-            if (isNext && !paste.IsBlock && cells[offset] != null)
+            var image = this.app.ScreenImage;
+            var columns = image.LogicalColumns;
+            var screen = string.Concat(Enumerable.Range(0, image.LogicalRows * columns).Select(i => image.Image[i / columns, i % columns].Text));
+
+            // Without a margin, most of the lines start on a field attribute, so the end of the screen is the only limit.
+            if (!isFormatted || paste.NoMargin)
             {
-                // Not in an input field, so keep the text until the cursor is in one.
-                this.pasteNext = paste;
-                this.PasteComplete(true, string.Empty, tag);
+                this.PasteAt(cursor, paste.SplitBlock(cursor, columns, screen, null, out PasteText rest), rest, paste.NoMargin, keepCursor, tag);
                 return;
             }
 
-            var fits = paste.Split(offset, this.app.ScreenImage.LogicalColumns, cells, out this.pasteNext);
-            if (fits.Length == 0)
+            // FieldEnd moves the cursor after the text of an input field, and does nothing elsewhere. If the cursor is already there,
+            // it goes back to the same cell from the next one.
+            var cells = paste.GetLineCells(cursor, columns, screen.Length).Where(cell => cell + 1 < screen.Length).ToArray();
+            var actions = cells.SelectMany(cell => new[] { cell, cell + 1 }).SelectMany(cell => new[]
             {
-                this.PasteComplete(true, string.Empty, tag);
+                MoveAction(cell, columns),
+                new BackEndAction(B3270.Action.FieldEnd),
+                new BackEndAction(B3270.Action.Query, B3270.Query.Cursor1),
+            });
+            this.PasteStep(actions.Concat(new[] { MoveAction(cursor, columns) }), tag, (text) =>
+            {
+                var ends = CursorOffsets(text);
+                var input = new HashSet<int>(cells.Where((cell, i) => ends[i * 2] != cell || ends[(i * 2) + 1] == cell));
+                this.PasteAt(cursor, paste.SplitBlock(cursor, columns, screen, input, out PasteText rest), rest, false, keepCursor, tag);
+            });
+        }
+
+        /// <summary>
+        /// Paste the part of a single line that fits in the field.
+        /// </summary>
+        /// <param name="paste">Text to paste.</param>
+        /// <param name="cursor">Cursor offset.</param>
+        /// <param name="isFormatted">True if the screen has fields.</param>
+        /// <param name="isNext">True if this is the rest of a previous paste.</param>
+        /// <param name="keepCursor">True to leave the cursor where it was.</param>
+        /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
+        private void PasteLine(PasteText paste, int cursor, bool isFormatted, bool isNext, bool keepCursor, string tag)
+        {
+            var columns = this.app.ScreenImage.LogicalColumns;
+            var size = this.app.ScreenImage.LogicalRows * columns;
+
+            void PasteUpTo(int? fieldEnd) =>
+                this.PasteAt(cursor, paste.SplitLine(cursor, columns, size, fieldEnd, out PasteText rest), rest, paste.NoMargin, keepCursor, tag);
+
+            void ReadField() =>
+                this.PasteStep(new[] { MoveAction(cursor, columns), new BackEndAction(B3270.Action.ReadBuffer, "Ascii", "Field") }, tag, (text) =>
+                {
+                    var isInput = PasteText.TryGetFieldEnd(text, out int end);
+                    if (!isInput && isNext)
+                    {
+                        // Not in an input field, so keep the text until the cursor is in one.
+                        this.pasteNext = paste;
+                        this.PasteComplete(true, string.Empty, tag);
+                        return;
+                    }
+
+                    PasteUpTo(isInput ? end : (int?)null);
+                });
+
+            if (!isFormatted)
+            {
+                PasteUpTo(null);
                 return;
             }
 
-            var actions = new List<BackEndAction> { PasteAction(fits, paste.NoMargin) };
+            var last = paste.GetLastCell(cursor, columns);
+            if (last + 1 >= size)
+            {
+                ReadField();
+                return;
+            }
+
+            // The field can be large. It does not need to be read if the text ends in an input field, and no other one starts before.
+            var moveToEnd = new BackEndAction(B3270.Action.FieldEnd);
+            var query = new BackEndAction(B3270.Action.Query, B3270.Query.Cursor1);
+            var actions = new[]
+            {
+                new BackEndAction(B3270.Action.Tab), query,
+                MoveAction(last, columns), moveToEnd, query,
+                MoveAction(last + 1, columns), moveToEnd, query,
+                MoveAction(cursor, columns),
+            };
+            this.PasteStep(actions, tag, (text) =>
+            {
+                var offsets = CursorOffsets(text);
+                var lastIsInput = offsets[1] != last || offsets[2] == last;
+                if (lastIsInput && (offsets[0] <= cursor || offsets[0] > last))
+                {
+                    PasteUpTo(null);
+                }
+                else
+                {
+                    ReadField();
+                }
+            });
+        }
+
+        /// <summary>
+        /// Paste the rest of a single line when the cursor has not moved since the last time: in the next input field below that
+        /// starts in the same column. If there are none, keep the text.
+        /// </summary>
+        /// <param name="paste">Text to paste.</param>
+        /// <param name="cursor">Cursor offset.</param>
+        /// <param name="keepCursor">True to leave the cursor where it was.</param>
+        /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
+        /// <remarks>
+        /// The next field in tab order is not a good choice. In an editor, it is the line command area.
+        /// </remarks>
+        private void PasteLineBelow(PasteText paste, int cursor, bool keepCursor, string tag)
+        {
+            var columns = this.app.ScreenImage.LogicalColumns;
+            var size = this.app.ScreenImage.LogicalRows * columns;
+
+            // From the second cell of a field, BackTab goes to the first one.
+            BackEndAction[] FindStart(int offset) => new[]
+            {
+                MoveAction(offset + 1, columns),
+                new BackEndAction(B3270.Action.BackTab),
+                new BackEndAction(B3270.Action.Query, B3270.Query.Cursor1),
+            };
+
+            this.PasteStep(FindStart(this.pasteStart).Concat(new[] { MoveAction(cursor, columns) }), tag, (text) =>
+            {
+                var start = CursorOffsets(text).First();
+                var below = Enumerable.Range(1, this.app.ScreenImage.LogicalRows)
+                    .Select(i => start + (i * columns))
+                    .Where(offset => offset > this.pasteStart && offset + 1 < size)
+                    .ToArray();
+                Search(below);
+            });
+
+            // Ask for a few rows at a time, because the field is usually near.
+            void Search(IEnumerable<int> offsets)
+            {
+                var some = offsets.Take(4).ToArray();
+                if (!some.Any())
+                {
+                    this.pasteNext = paste;
+                    this.PasteComplete(true, string.Empty, tag);
+                    return;
+                }
+
+                this.PasteStep(some.SelectMany(FindStart).Concat(new[] { MoveAction(cursor, columns) }), tag, (text) =>
+                {
+                    var starts = CursorOffsets(text);
+                    var found = some.Where((offset, i) => offset == starts[i]).ToArray();
+                    if (found.Any())
+                    {
+                        this.PasteLine(paste, found[0], true, true, keepCursor, tag);
+                    }
+                    else
+                    {
+                        Search(offsets.Skip(4));
+                    }
+                });
+            }
+        }
+
+        /// <summary>
+        /// Paste text that fits, and keep the rest.
+        /// </summary>
+        /// <param name="cursor">Cursor offset.</param>
+        /// <param name="fits">Text that fits.</param>
+        /// <param name="rest">Text to paste the next time, or null.</param>
+        /// <param name="noMargin">True to disable margined paste.</param>
+        /// <param name="keepCursor">True to leave the cursor where it was.</param>
+        /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
+        private void PasteAt(int cursor, string fits, PasteText rest, bool noMargin, bool keepCursor, string tag)
+        {
+            this.pasteNext = rest;
+            var move = MoveAction(cursor, this.app.ScreenImage.LogicalColumns);
+            var actions = new List<BackEndAction> { move };
+            if (fits.Length != 0)
+            {
+                actions.Add(PasteAction(fits, noMargin));
+            }
+
             if (keepCursor)
             {
-                actions.Add(new BackEndAction(B3270.Action.MoveCursor1, cursor.Groups[1].Value, cursor.Groups[2].Value));
+                actions.Add(move);
             }
 
-            this.app.BackEnd.RunActions(actions, (cookie, success, text, misc) => this.PasteComplete(success, text, tag));
+            actions.Add(new BackEndAction(B3270.Action.Query, B3270.Query.Cursor1));
+            this.PasteStep(actions, tag, (text) =>
+            {
+                this.pasteStart = cursor;
+                this.pasteEnd = CursorOffsets(text).First();
+                this.PasteComplete(true, string.Empty, tag);
+            });
         }
 
         /// <summary>

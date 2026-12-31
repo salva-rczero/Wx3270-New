@@ -1609,6 +1609,11 @@ namespace Wx3270
             /// 1-origin cursor position query.
             /// </summary>
             public const string Cursor1 = "Cursor1";
+
+            /// <summary>
+            /// Query for the screen having fields.
+            /// </summary>
+            public const string Formatted = "Formatted";
         }
 
         /// <summary>
