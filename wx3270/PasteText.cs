@@ -57,7 +57,7 @@ namespace Wx3270
         public bool IsBlock { get; }
 
         /// <summary>
-        /// Gets a value indicating whether the text has tabs, which move to the next field, so it is meant for several fields.
+        /// Gets a value indicating whether the text has tabs, which move to the next input field.
         /// </summary>
         public bool HasTabs => this.text.Contains('\t');
 
@@ -103,24 +103,27 @@ namespace Wx3270
 
         /// <summary>
         /// Get the cells that decide whether the lines of a block fit: where each line starts, and its first character that is not blank.
+        /// The text after a tab counts as another line.
         /// </summary>
         /// <param name="cursor">Cursor offset.</param>
         /// <param name="columns">Number of columns on the screen.</param>
         /// <param name="size">Number of cells on the screen.</param>
+        /// <param name="fields">Offsets of the input fields after the cursor, in order, where the tabs go. Null if there are no tabs.</param>
         /// <returns>Offsets.</returns>
-        public IEnumerable<int> GetLineCells(int cursor, int columns, int size)
+        public IEnumerable<int> GetLineCells(int cursor, int columns, int size, int[] fields = null)
         {
             var isStart = true;
             var isBlank = true;
-            foreach (var cell in this.GetCells(cursor, columns).TakeWhile(cell => cell.Offset < size))
+            foreach (var cell in this.GetCells(cursor, columns, fields).TakeWhile(cell => cell.Offset < size))
             {
                 var c = this.text[cell.Index];
-                if (isStart || (isBlank && c != ' ' && c != '\n'))
+                var isEnd = c == '\n' || c == '\t';
+                if (isStart || (isBlank && c != ' ' && !isEnd))
                 {
                     yield return cell.Offset;
                 }
 
-                isStart = c == '\n';
+                isStart = isEnd;
                 isBlank = isStart || (isBlank && c == ' ');
             }
         }
@@ -154,21 +157,31 @@ namespace Wx3270
         /// <param name="columns">Number of columns on the screen.</param>
         /// <param name="screen">Text on the screen, with a blank or a null for each empty cell.</param>
         /// <param name="input">Which of the cells returned by <see cref="GetLineCells"/> accept input, or null if all of the screen does.</param>
+        /// <param name="fields">Offsets of the input fields after the cursor, in order, where the tabs go. Null if there are no tabs.</param>
         /// <param name="rest">Returned rest of the text, or null if all of it fits.</param>
         /// <returns>Text that fits.</returns>
-        public string SplitBlock(int cursor, int columns, string screen, ISet<int> input, out PasteText rest)
+        public string SplitBlock(int cursor, int columns, string screen, ISet<int> input, int[] fields, out PasteText rest)
         {
             var fits = 0;
             var isStart = true;
 
             // True if the line starts in an input field. False if it has the same text as the screen, so it does not matter.
             bool? lineFits = null;
-            foreach (var cell in this.GetCells(cursor, columns))
+            foreach (var cell in this.GetCells(cursor, columns, fields))
             {
                 var c = this.text[cell.Index];
                 if (cell.Offset >= screen.Length && (isStart || c != '\n'))
                 {
                     return this.SplitAt(lineFits == true ? cell.Index : fits, out rest);
+                }
+
+                if (c == '\t')
+                {
+                    // If the text after the tab does not fit, the tab is part of the rest.
+                    fits = lineFits == true ? cell.Index : fits;
+                    lineFits = null;
+                    isStart = true;
+                    continue;
                 }
 
                 if (lineFits == null && (c != '\n' || isStart))
@@ -216,8 +229,9 @@ namespace Wx3270
         /// </summary>
         /// <param name="cursor">Cursor offset.</param>
         /// <param name="columns">Number of columns on the screen.</param>
+        /// <param name="fields">Offsets of the input fields after the cursor, in order, where the tabs go. Null if there are no tabs.</param>
         /// <returns>Index of each character and offset of its cell, which can be past the end of the screen.</returns>
-        private IEnumerable<(int Index, int Offset)> GetCells(int cursor, int columns)
+        private IEnumerable<(int Index, int Offset)> GetCells(int cursor, int columns, int[] fields = null)
         {
             var margin = this.NoMargin ? 0 : cursor % columns;
             var wrapped = false;
@@ -235,6 +249,14 @@ namespace Wx3270
                 }
 
                 yield return (i, cursor);
+                if (c == '\t' && fields != null)
+                {
+                    // Without another field, the tab goes back to the top.
+                    cursor = fields.Where(field => field > cursor).DefaultIfEmpty(int.MaxValue - this.text.Length - columns).First();
+                    wrapped = false;
+                    continue;
+                }
+
                 if (c != '\n')
                 {
                     cursor++;
