@@ -80,8 +80,6 @@
             this.optionsPreviewStatusLineLabel = new System.Windows.Forms.Label();
             this.optionsPreviewScreenPictureBox = new System.Windows.Forms.PictureBox();
             this.miscGroupBox = new System.Windows.Forms.GroupBox();
-            this.clipboardGroupBox = new System.Windows.Forms.GroupBox();
-            this.pasteMovesCursorCheckBox = new System.Windows.Forms.CheckBox();
             this.miscFlowLayoutPanel = new System.Windows.Forms.FlowLayoutPanel();
             this.monoCaseCheckBox = new System.Windows.Forms.CheckBox();
             this.typeaheadCheckBox = new System.Windows.Forms.CheckBox();
@@ -369,7 +367,6 @@
             ((System.ComponentModel.ISupportInitialize)(this.optionsPreviewSeparatorPictureBox)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.optionsPreviewScreenPictureBox)).BeginInit();
             this.miscGroupBox.SuspendLayout();
-            this.clipboardGroupBox.SuspendLayout();
             this.miscFlowLayoutPanel.SuspendLayout();
             this.cursorGroupBox.SuspendLayout();
             this.keyboardTab.SuspendLayout();
@@ -483,7 +480,6 @@
             // 
             // optionsTab
             // 
-            this.optionsTab.Controls.Add(this.clipboardGroupBox);
             this.optionsTab.Controls.Add(this.descriptionGroupBox);
             this.optionsTab.Controls.Add(this.opacityGroupBox);
             this.optionsTab.Controls.Add(this.printerSessionGroupBox);
@@ -1142,32 +1138,6 @@
             this.optionsPreviewScreenPictureBox.TabIndex = 2;
             this.optionsPreviewScreenPictureBox.TabStop = false;
             this.optionsPreviewScreenPictureBox.Paint += new System.Windows.Forms.PaintEventHandler(this.ScreenPictureBox_Paint);
-            // 
-            // clipboardGroupBox
-            // 
-            this.clipboardGroupBox.Controls.Add(this.pasteMovesCursorCheckBox);
-            this.clipboardGroupBox.Location = new System.Drawing.Point(484, 715);
-            this.clipboardGroupBox.Margin = new System.Windows.Forms.Padding(4);
-            this.clipboardGroupBox.Name = "clipboardGroupBox";
-            this.clipboardGroupBox.Padding = new System.Windows.Forms.Padding(4);
-            this.clipboardGroupBox.Size = new System.Drawing.Size(392, 46);
-            this.clipboardGroupBox.TabIndex = 10;
-            this.clipboardGroupBox.TabStop = false;
-            this.clipboardGroupBox.Text = "Clipboard";
-            // 
-            // pasteMovesCursorCheckBox
-            // 
-            this.pasteMovesCursorCheckBox.AutoSize = true;
-            this.pasteMovesCursorCheckBox.Location = new System.Drawing.Point(12, 19);
-            this.pasteMovesCursorCheckBox.Margin = new System.Windows.Forms.Padding(4);
-            this.pasteMovesCursorCheckBox.Name = "pasteMovesCursorCheckBox";
-            this.pasteMovesCursorCheckBox.Size = new System.Drawing.Size(200, 20);
-            this.pasteMovesCursorCheckBox.TabIndex = 0;
-            this.pasteMovesCursorCheckBox.Tag = "PasteMovesCursor";
-            this.pasteMovesCursorCheckBox.Text = "Move the cursor when pasting";
-            this.toolTip1.SetToolTip(this.pasteMovesCursorCheckBox, "Leave the cursor after the pasted text, instead of where it was");
-            this.pasteMovesCursorCheckBox.UseVisualStyleBackColor = true;
-            this.pasteMovesCursorCheckBox.CheckedChanged += new System.EventHandler(this.MiscLocalCheckBox_Changed);
             // 
             // miscGroupBox
             // 
@@ -4956,8 +4926,6 @@
             ((System.ComponentModel.ISupportInitialize)(this.optionsPreviewSeparatorPictureBox)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.optionsPreviewScreenPictureBox)).EndInit();
             this.miscGroupBox.ResumeLayout(false);
-            this.clipboardGroupBox.ResumeLayout(false);
-            this.clipboardGroupBox.PerformLayout();
             this.miscFlowLayoutPanel.ResumeLayout(false);
             this.miscFlowLayoutPanel.PerformLayout();
             this.cursorGroupBox.ResumeLayout(false);
@@ -5184,8 +5152,6 @@
         private Wx3270.NoSelectButton selectedButton;
         private System.Windows.Forms.PictureBox selectionSwatch;
         private System.Windows.Forms.GroupBox miscGroupBox;
-        private System.Windows.Forms.GroupBox clipboardGroupBox;
-        private System.Windows.Forms.CheckBox pasteMovesCursorCheckBox;
         private System.Windows.Forms.CheckBox monoCaseCheckBox;
         private System.Windows.Forms.TabPage colors3278Tab;
         private System.Windows.Forms.GroupBox monoColorsBox;

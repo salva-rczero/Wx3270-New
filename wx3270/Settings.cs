@@ -67,7 +67,6 @@ namespace Wx3270
             { ChangeKeyword.CenterScreen, "center the screen" },
             { ChangeKeyword.FitScreen, "fit the screen to the window" },
             { ChangeKeyword.DisableAnimations, "disable dialog animations" },
-            { ChangeKeyword.PasteMovesCursor, "move the cursor when pasting" },
         };
 
         /// <summary>
@@ -1410,11 +1409,6 @@ namespace Wx3270
             /// Disable dialog animations.
             /// </summary>
             public const string DisableAnimations = "DisableAnimations";
-
-            /// <summary>
-            /// Move the cursor when pasting.
-            /// </summary>
-            public const string PasteMovesCursor = "PasteMovesCursor";
         }
 
         /// <summary>

@@ -252,7 +252,7 @@ namespace Wx3270
         }
 
         /// <inheritdoc />
-        public PassthruResult Paste(out string result, bool noMargin = false, string tag = null)
+        public PassthruResult Paste(out string result, bool noMargin = false, bool keepCursor = false, string tag = null)
         {
             result = string.Empty;
 
@@ -287,14 +287,14 @@ namespace Wx3270
                 return PassthruResult.Success;
             }
 
-            return this.PasteFitting(new PasteText(data, noMargin), false, tag);
+            return this.PasteFitting(new PasteText(data, noMargin), false, keepCursor, tag);
         }
 
         /// <inheritdoc />
-        public PassthruResult PasteNext(out string result, string tag = null)
+        public PassthruResult PasteNext(out string result, bool keepCursor = false, string tag = null)
         {
             result = string.Empty;
-            return this.pasteNext != null && this.CanModify3270 ? this.PasteFitting(this.pasteNext, true, tag) : PassthruResult.Success;
+            return this.pasteNext != null && this.CanModify3270 ? this.PasteFitting(this.pasteNext, true, keepCursor, tag) : PassthruResult.Success;
         }
 
         /// <inheritdoc />
@@ -672,14 +672,15 @@ namespace Wx3270
         /// </summary>
         /// <param name="paste">Text to paste.</param>
         /// <param name="isNext">True if this is the rest of a previous paste.</param>
+        /// <param name="keepCursor">True to leave the cursor where it was.</param>
         /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
         /// <returns>Pass-through result.</returns>
-        private PassthruResult PasteFitting(PasteText paste, bool isNext, string tag)
+        private PassthruResult PasteFitting(PasteText paste, bool isNext, bool keepCursor, string tag)
         {
             // An auto-repeating key must not paste the same text twice.
             this.pasteNext = null;
 
-            // Ask the emulator for the cursor position and the field, because the UI's copy might not be up to date.
+            // Ask the emulator for the cursor position and the fields, because the UI's copy might not be up to date.
             this.app.BackEnd.RunAction(
                 new BackEndAction(B3270.Action.Query, B3270.Query.Cursor1),
                 (cookie, success, text, misc) =>
@@ -691,45 +692,51 @@ namespace Wx3270
                         return;
                     }
 
-                    if (paste.IsBlock)
-                    {
-                        this.PasteUpTo(paste, cursor, null, tag);
-                        return;
-                    }
-
-                    // This fails if there are no fields, and then the only limit is the end of the screen.
                     this.app.BackEnd.RunAction(
-                        new BackEndAction(B3270.Action.ReadBuffer, "Ascii", "Field"),
-                        (cookie2, success2, text2, misc2) =>
+                        new BackEndAction(B3270.Action.ReadBuffer, "Ascii"),
+                        (cookie2, success2, buffer, misc2) =>
                         {
-                            int? fieldEnd = null;
-                            if (success2 && !PasteText.TryGetFieldEnd(text2, out fieldEnd) && isNext)
+                            if (!success2)
                             {
-                                // Not in an input field, so keep the text until the cursor is in one.
-                                this.pasteNext = paste;
-                                this.PasteComplete(true, string.Empty, tag);
+                                this.PasteComplete(false, buffer, tag);
                                 return;
                             }
 
-                            this.PasteUpTo(paste, cursor, fieldEnd, tag);
+                            this.PasteUpTo(paste, isNext, cursor, PasteText.GetInputCells(buffer), keepCursor, tag);
                         });
                 });
             return tag != null ? PassthruResult.Pending : PassthruResult.Success;
         }
 
         /// <summary>
-        /// Paste the text that fits before a limit.
+        /// Paste the text that fits in the input fields.
         /// </summary>
         /// <param name="paste">Text to paste.</param>
+        /// <param name="isNext">True if this is the rest of a previous paste.</param>
         /// <param name="cursor">Cursor position: row, column and offset.</param>
-        /// <param name="fieldEnd">End of the input field, or null to use the end of the screen.</param>
+        /// <param name="input">For each cell on the screen, true if it accepts input.</param>
+        /// <param name="keepCursor">True to leave the cursor where it was.</param>
         /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
-        private void PasteUpTo(PasteText paste, Match cursor, int? fieldEnd, string tag)
+        private void PasteUpTo(PasteText paste, bool isNext, Match cursor, bool[] input, bool keepCursor, string tag)
         {
-            var image = this.app.ScreenImage;
-            var fits = paste.Split(int.Parse(cursor.Groups[3].Value), image.LogicalRows, image.LogicalColumns, fieldEnd, out this.pasteNext);
+            var offset = int.Parse(cursor.Groups[3].Value);
+            if (isNext && !paste.IsBlock && !input[offset])
+            {
+                // Not in an input field, so keep the text until the cursor is in one.
+                this.pasteNext = paste;
+                this.PasteComplete(true, string.Empty, tag);
+                return;
+            }
+
+            var fits = paste.Split(offset, this.app.ScreenImage.LogicalColumns, input, out this.pasteNext);
+            if (fits.Length == 0)
+            {
+                this.PasteComplete(true, string.Empty, tag);
+                return;
+            }
+
             var actions = new List<BackEndAction> { PasteAction(fits, paste.NoMargin) };
-            if (!this.app.ProfileManager.Current.PasteMovesCursor)
+            if (keepCursor)
             {
                 actions.Add(new BackEndAction(B3270.Action.MoveCursor1, cursor.Groups[1].Value, cursor.Groups[2].Value));
             }
@@ -1072,33 +1079,32 @@ namespace Wx3270
         {
             result = string.Empty;
             var noMargin = false;
+            var keepCursor = false;
             var next = false;
 
             // Validate the arguments.
-            if (arguments.Any())
+            foreach (var argument in arguments)
             {
-                if (arguments.First().Equals(B3270.PasteStringOption.NoMargin, StringComparison.OrdinalIgnoreCase))
+                if (argument.Equals(B3270.PasteStringOption.NoMargin, StringComparison.OrdinalIgnoreCase))
                 {
                     noMargin = true;
                 }
-                else if (arguments.First().Equals(Constants.Misc.Next, StringComparison.OrdinalIgnoreCase))
+                else if (argument.Equals(Constants.Misc.KeepCursor, StringComparison.OrdinalIgnoreCase))
+                {
+                    keepCursor = true;
+                }
+                else if (argument.Equals(Constants.Misc.Next, StringComparison.OrdinalIgnoreCase))
                 {
                     next = true;
                 }
                 else
                 {
-                    result = "Usage: " + Constants.Action.Paste + "([" + B3270.PasteStringOption.NoMargin + "|" + Constants.Misc.Next + "])";
-                    return PassthruResult.Failure;
-                }
-
-                if (arguments.Count() > 1)
-                {
-                    result = Constants.Action.Paste + " takes 0 or 1 argument";
+                    result = "Usage: " + Constants.Action.Paste + "([" + B3270.PasteStringOption.NoMargin + "|" + Constants.Misc.Next + "][," + Constants.Misc.KeepCursor + "])";
                     return PassthruResult.Failure;
                 }
             }
 
-            return next ? this.PasteNext(out result, tag) : this.Paste(out result, noMargin, tag);
+            return next ? this.PasteNext(out result, keepCursor, tag) : this.Paste(out result, noMargin, keepCursor, tag);
         }
 
         /// <summary>

@@ -4,6 +4,8 @@
 
 namespace Wx3270
 {
+    using System;
+    using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
     using System.Text.RegularExpressions;
@@ -12,7 +14,8 @@ namespace Wx3270
     /// Text to paste on a 3270 screen, which might not fit.
     /// </summary>
     /// <remarks>
-    /// A single line fits in the current field. A block (several lines) fits on the screen, and overlays the protected fields.
+    /// A single line fits in the current field. A block (several lines) overlays the
+    /// protected fields, and fits up to the last line that has something in an input field.
     /// </remarks>
     public class PasteText
     {
@@ -55,50 +58,59 @@ namespace Wx3270
         public bool IsBlock { get; }
 
         /// <summary>
-        /// Find the end of the input field that contains the cursor.
+        /// Find the cells that accept input.
         /// </summary>
-        /// <param name="field">Output of ReadBuffer(Ascii,Field).</param>
-        /// <param name="end">Returned offset of the first cell after the field, or null. If the field wraps, it can be before the cursor.</param>
-        /// <returns>True if the cursor is in an input field.</returns>
-        public static bool TryGetFieldEnd(string field, out int? end)
+        /// <param name="buffer">Output of ReadBuffer(Ascii).</param>
+        /// <returns>For each cell on the screen, true if it accepts input. Field attributes do not.</returns>
+        public static bool[] GetInputCells(string buffer)
         {
-            end = null;
-            var match = Regex.Match(field, @"StartOffset: (\d+)\s+Cursor1: .*\s+CursorOffset: (\d+)\s+Contents: SFE?\((?:[^)]*,)?c0=([0-9a-f]{2})[^)]*\)(.*)");
-            if (!match.Success ||
-                match.Groups[1].Value == match.Groups[2].Value ||
-                (int.Parse(match.Groups[3].Value, NumberStyles.HexNumber) & 0x20) != 0)
+            var cells = new List<bool>();
+            var isInput = true;
+            var firstField = 0;
+            foreach (var item in buffer.Split(new[] { ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
             {
-                return false;
+                // There is one item per cell, plus the character attributes.
+                if (item.StartsWith("SA("))
+                {
+                    continue;
+                }
+
+                var field = Regex.Match(item, @"^SFE?\((?:.*,)?c0=([0-9a-f]{2})");
+                if (field.Success)
+                {
+                    isInput = (int.Parse(field.Groups[1].Value, NumberStyles.HexNumber) & 0x20) == 0;
+                    if (!cells.Contains(false))
+                    {
+                        firstField = cells.Count;
+                    }
+                }
+
+                cells.Add(isInput && !field.Success);
             }
 
-            // There is one item per cell, plus the character attributes.
-            var cells = match.Groups[4].Value.Split(' ').Count(item => item.Trim().Length != 0 && !item.StartsWith("SA("));
-            end = int.Parse(match.Groups[1].Value) + 1 + cells;
-            return true;
+            // The last field continues at the top of the screen.
+            for (var i = 0; i < firstField; i++)
+            {
+                cells[i] = isInput;
+            }
+
+            return cells.ToArray();
         }
 
         /// <summary>
         /// Split the text into the part that fits and the rest.
         /// </summary>
         /// <param name="cursor">Cursor offset.</param>
-        /// <param name="rows">Number of rows on the screen.</param>
         /// <param name="columns">Number of columns on the screen.</param>
-        /// <param name="fieldEnd">Offset of the first cell after the field, or null if the end of the screen is the only limit.</param>
+        /// <param name="input">For each cell on the screen, true if it accepts input.</param>
         /// <param name="rest">Returned rest of the text, or null if all of it fits.</param>
         /// <returns>Text that fits.</returns>
-        public string Split(int cursor, int rows, int columns, int? fieldEnd, out PasteText rest)
+        public string Split(int cursor, int columns, bool[] input, out PasteText rest)
         {
-            var size = rows * columns;
-            var limit = size;
-            if (fieldEnd.HasValue)
-            {
-                // The last field on the screen can continue at the top.
-                var end = fieldEnd.Value > size && cursor < fieldEnd.Value - size ? fieldEnd.Value - size : fieldEnd.Value;
-                limit = end < size ? end : size;
-            }
-
-            var count = this.CountFitting(cursor, columns, size, limit);
-            rest = count < this.text.Length ? new PasteText(this.text.Substring(count), this.NoMargin, this.IsBlock) : null;
+            // A tab moves to the next field, so text with tabs is meant for several fields.
+            var count = this.text.Contains('\t') ? this.text.Length : this.CountFitting(cursor, columns, input);
+            var remaining = this.text.Substring(count);
+            rest = remaining.Trim('\r', '\n').Length != 0 ? new PasteText(remaining, this.NoMargin, this.IsBlock) : null;
             return this.text.Substring(0, count);
         }
 
@@ -107,19 +119,22 @@ namespace Wx3270
         /// </summary>
         /// <param name="cursor">Cursor offset.</param>
         /// <param name="columns">Number of columns on the screen.</param>
-        /// <param name="size">Number of cells on the screen.</param>
-        /// <param name="limit">Offset of the first cell that cannot be used.</param>
+        /// <param name="input">For each cell on the screen, true if it accepts input.</param>
         /// <returns>Number of characters.</returns>
-        private int CountFitting(int cursor, int columns, int size, int limit)
+        private int CountFitting(int cursor, int columns, bool[] input)
         {
-            if (this.text.Contains('\t'))
+            // A single line that starts in an input field stops at the end of it. The end of the screen is always a limit.
+            var limit = !this.IsBlock && input[cursor] ? Array.IndexOf(input, false, cursor) : -1;
+            if (limit < 0)
             {
-                // A tab moves to the next field, so the text is meant for several fields.
-                return this.text.Length;
+                limit = input.Length;
             }
 
             var margin = this.NoMargin ? 0 : cursor % columns;
             var wrapped = false;
+            var lineStart = true;
+            var lineFits = false;
+            var fits = 0;
             for (var i = 0; i < this.text.Length; i++)
             {
                 var c = this.text[i];
@@ -128,42 +143,43 @@ namespace Wx3270
                     continue;
                 }
 
-                if (c == '\n')
-                {
-                    // A new line does nothing if the text has just wrapped to the next row.
-                    if (!wrapped)
-                    {
-                        if (cursor >= size)
-                        {
-                            return i;
-                        }
-
-                        cursor = ((cursor / columns) + 1) * columns;
-                        if (cursor >= size)
-                        {
-                            return i + 1;
-                        }
-                    }
-
-                    wrapped = false;
-                    continue;
-                }
-
                 if (cursor % columns < margin)
                 {
                     cursor += margin - (cursor % columns);
                 }
 
-                if (cursor >= limit)
+                if (cursor >= limit && !(c == '\n' && wrapped))
                 {
-                    return i;
+                    return this.IsBlock && !lineFits ? fits : i;
                 }
 
-                cursor++;
-                wrapped = cursor % columns == 0;
+                if (c != '\n')
+                {
+                    lineFits |= input[cursor];
+                    lineStart = false;
+                    cursor++;
+                    wrapped = cursor % columns == 0;
+                    continue;
+                }
+
+                // A line fits if any of it is in an input field. So do the lines above it, which overlay the protected fields.
+                if (lineFits || (lineStart && input[cursor]))
+                {
+                    fits = i + 1;
+                }
+
+                // A new line does nothing if the text has just wrapped to the next row.
+                if (!wrapped)
+                {
+                    cursor = ((cursor / columns) + 1) * columns;
+                }
+
+                wrapped = false;
+                lineStart = true;
+                lineFits = false;
             }
 
-            return this.text.Length;
+            return !this.IsBlock || lineFits ? this.text.Length : fits;
         }
     }
 }

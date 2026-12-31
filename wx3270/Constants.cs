@@ -444,6 +444,11 @@ THIS SOFTWARE IS PROVIDED BY PAUL MATTES ""AS IS"" AND ANY EXPRESS OR IMPLIED WA
             public const string Append = "Append";
 
             /// <summary>
+            /// Argument for the Paste action, to leave the cursor where it was.
+            /// </summary>
+            public const string KeepCursor = "KeepCursor";
+
+            /// <summary>
             /// Argument for the Paste action, to paste the text that did not fit the last time.
             /// </summary>
             public const string Next = "Next";
