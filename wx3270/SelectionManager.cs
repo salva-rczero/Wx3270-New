@@ -682,7 +682,7 @@ namespace Wx3270
                                 return;
                             }
 
-                            this.PasteUpTo(paste, isNext, cursor, PasteText.GetInputCells(buffer), keepCursor, tag);
+                            this.PasteUpTo(paste, isNext, cursor, PasteText.GetCells(buffer), keepCursor, tag);
                         });
                 });
             return tag != null ? PassthruResult.Pending : PassthruResult.Success;
@@ -694,13 +694,13 @@ namespace Wx3270
         /// <param name="paste">Text to paste.</param>
         /// <param name="isNext">True if this is the rest of a previous paste.</param>
         /// <param name="cursor">Cursor position: row, column and offset.</param>
-        /// <param name="input">For each cell on the screen, true if it accepts input.</param>
+        /// <param name="cells">Cells of the screen.</param>
         /// <param name="keepCursor">True to leave the cursor where it was.</param>
         /// <param name="tag">Pass-through tag, or null if this is not a pass-through action.</param>
-        private void PasteUpTo(PasteText paste, bool isNext, Match cursor, bool[] input, bool keepCursor, string tag)
+        private void PasteUpTo(PasteText paste, bool isNext, Match cursor, char?[] cells, bool keepCursor, string tag)
         {
             var offset = int.Parse(cursor.Groups[3].Value);
-            if (isNext && !paste.IsBlock && !input[offset])
+            if (isNext && !paste.IsBlock && cells[offset] != null)
             {
                 // Not in an input field, so keep the text until the cursor is in one.
                 this.pasteNext = paste;
@@ -708,7 +708,7 @@ namespace Wx3270
                 return;
             }
 
-            var fits = paste.Split(offset, this.app.ScreenImage.LogicalColumns, input, out this.pasteNext);
+            var fits = paste.Split(offset, this.app.ScreenImage.LogicalColumns, cells, out this.pasteNext);
             if (fits.Length == 0)
             {
                 this.PasteComplete(true, string.Empty, tag);
